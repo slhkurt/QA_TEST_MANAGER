@@ -299,6 +299,8 @@ jobs:
   devices:
     name: ${{ matrix.device }} — API ${{ matrix.api }}
     needs: build
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -320,7 +322,7 @@ jobs:
           name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results
       - name: Resolve assigned real email account
-        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
