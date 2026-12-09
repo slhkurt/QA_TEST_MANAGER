@@ -19,13 +19,13 @@ if (!Array.isArray(accounts) || accounts.length !== 1) {
   throw new Error(`Account pool entry ${accountNo} was not found.`);
 }
 const account = accounts[0];
-if (account.is_placeholder !== false || !account.email || !/^.+@.+\\..+$/.test(account.email)) {
+if (account.is_placeholder !== false || !account.email || !/^.+@.+\..+$/.test(account.email)) {
   throw new Error(`Account ${accountNo} is not a populated real-email record.`);
 }
 if (process.env.GITHUB_ENV) {
-  appendFileSync(process.env.GITHUB_ENV, `QA_TEST_EMAIL=${account.email}\\n`);
+  appendFileSync(process.env.GITHUB_ENV, `QA_TEST_EMAIL=${account.email}\n`);
 }
 if (process.env.GITHUB_OUTPUT) {
-  appendFileSync(process.env.GITHUB_OUTPUT, `email_ready=true\\n`);
+  appendFileSync(process.env.GITHUB_OUTPUT, `email_ready=true\n`);
 }
 console.log(`Resolved real test email for ${appSlug}, account ${accountNo}; address masked for log safety.`);
