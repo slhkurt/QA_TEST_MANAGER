@@ -8,6 +8,13 @@ const status = process.env.QA_DEVICE_STATUS === 'success' ? 'passed' : 'failed';
 const profileKey = process.env.QA_PROFILE_KEY;
 const accountNo = Number(process.env.QA_ACCOUNT_NO || 0) || null;
 const deviceName = process.env.QA_DEVICE_NAME || profileKey || 'unknown-device';
+let assignedEmail = null;
+if (accountNo) {
+  const accounts = await supabaseRequest(`app_account_pool?select=email,is_placeholder&account_no=eq.${accountNo}`);
+  if (Array.isArray(accounts) && accounts.length === 1 && accounts[0].is_placeholder === false) {
+    assignedEmail = accounts[0].email || null;
+  }
+}
 await supabaseRequest('qa_test_events', {
   method: 'POST',
   prefer: 'return=minimal',
@@ -21,6 +28,7 @@ await supabaseRequest('qa_test_events', {
     details: {
       device_name: deviceName,
       authenticated: false,
+      assigned_email: assignedEmail,
       test_stage: 'launch_smoke_only',
       api_level: Number(process.env.QA_API_LEVEL || 0) || null,
       workflow_run_id: context.workflow_run_id
