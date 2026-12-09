@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "platform": {
+    "name": "App QA Orchestrator",
+    "accountPool": "app_account_pool",
+    "devicePool": "device_profiles",
+    "runTable": "qa_test_runs",
+    "eventTable": "qa_test_events",
+    "timezone": "Europe/Istanbul",
+    "testWindow": {
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-23",
+      "durationDays": 14,
+      "runTime": "07:30",
+      "timezone": "Europe/Istanbul",
+      "daily": true,
+      "weekendsIncluded": true,
+      "mode": "automated_android_qa"
+    }
+  },
+  "deviceCatalog": [
+    {
+      "profileKey": "pixel_2_api30",
+      "displayName": "Pixel 2 / API 30",
+      "platform": "android",
+      "osVersion": "Android 11 / API 30",
+      "emulatorProfile": "pixel_2"
+    },
+    {
+      "profileKey": "pixel_2_xl_api30",
+      "displayName": "Pixel 2 XL / API 30",
+      "platform": "android",
+      "osVersion": "11",
+      "emulatorProfile": "pixel_2_xl"
+    },
+    {
+      "profileKey": "pixel_3_api31",
+      "displayName": "Pixel 3 / API 31",
+      "platform": "android",
+      "osVersion": "12",
+      "emulatorProfile": "pixel_3"
+    },
+    {
+      "profileKey": "pixel_3_xl_api32",
+      "displayName": "Pixel 3 XL / API 32",
+      "platform": "android",
+      "osVersion": "12L",
+      "emulatorProfile": "pixel_3_xl"
+    },
+    {
+      "profileKey": "pixel_3a_api33",
+      "displayName": "Pixel 3a / API 33",
+      "platform": "android",
+      "osVersion": "13",
+      "emulatorProfile": "pixel_3a"
+    },
+    {
+      "profileKey": "pixel_4_api34",
+      "displayName": "Pixel 4 / API 34",
+      "platform": "android",
+      "osVersion": "14",
+      "emulatorProfile": "pixel_4"
+    },
+    {
+      "profileKey": "pixel_4_xl_api35",
+      "displayName": "Pixel 4 XL / API 35",
+      "platform": "android",
+      "osVersion": "15",
+      "emulatorProfile": "pixel_4_xl"
+    },
+    {
+      "profileKey": "pixel_4a_api30",
+      "displayName": "Pixel 4a / API 30",
+      "platform": "android",
+      "osVersion": "11",
+      "emulatorProfile": "pixel_4a"
+    },
+    {
+      "profileKey": "pixel_5_api32",
+      "displayName": "Pixel 5 / API 32",
+      "platform": "android",
+      "osVersion": "12L",
+      "emulatorProfile": "pixel_5"
+    },
+    {
+      "profileKey": "pixel_6_api33",
+      "displayName": "Pixel 6 / API 33",
+      "platform": "android",
+      "osVersion": "13",
+      "emulatorProfile": "pixel_6"
+    },
+    {
+      "profileKey": "pixel_6_pro_api34",
+      "displayName": "Pixel 6 Pro / API 34",
+      "platform": "android",
+      "osVersion": "14",
+      "emulatorProfile": "pixel_6_pro"
+    },
+    {
+      "profileKey": "pixel_7_api35",
+      "displayName": "Pixel 7 / API 35",
+      "platform": "android",
+      "osVersion": "15",
+      "emulatorProfile": "pixel_7"
+    }
+  ],
+  "apps": [
+    {
+      "slug": "niyet",
+      "displayName": "NİYET",
+      "repository": "slhkurt/NIYET_V1",
+      "appPath": "mobile/v0.36-complete-suite",
+      "platform": "android",
+      "buildSystem": "expo",
+      "packageId": "com.niyet.mobile",
+      "enabled": true,
+      "suite": "android-smoke",
+      "suiteConfig": {
+        "checks": [
+          "install",
+          "launch",
+          "process_alive",
+          "package_metadata",
+          "logcat_on_failure"
+        ],
+        "deviceCount": 12
+      },
+      "schedule": {
+        "cron": "30 7 * * *",
+        "timezone": "Europe/Istanbul"
+      },
+      "deviceProfiles": [
+        "pixel_2_api30",
+        "pixel_2_xl_api30",
+        "pixel_3_api31",
+        "pixel_3_xl_api32",
+        "pixel_3a_api33",
+        "pixel_4_api34",
+        "pixel_4_xl_api35",
+        "pixel_4a_api30",
+        "pixel_5_api32",
+        "pixel_6_api33",
+        "pixel_6_pro_api34",
+        "pixel_7_api35"
+      ],
+      "accountAssignments": [
+        {
+          "accountNo": 1,
+          "profileKey": "pixel_2_api30"
+        },
+        {
+          "accountNo": 2,
+          "profileKey": "pixel_2_xl_api30"
+        },
+        {
+          "accountNo": 3,
+          "profileKey": "pixel_3_api31"
+        },
+        {
+          "accountNo": 4,
+          "profileKey": "pixel_3_xl_api32"
+        },
+        {
+          "accountNo": 5,
+          "profileKey": "pixel_3a_api33"
+        },
+        {
+          "accountNo": 6,
+          "profileKey": "pixel_4_api34"
+        },
+        {
+          "accountNo": 7,
+          "profileKey": "pixel_4_xl_api35"
+        },
+        {
+          "accountNo": 8,
+          "profileKey": "pixel_4a_api30"
+        },
+        {
+          "accountNo": 9,
+          "profileKey": "pixel_5_api32"
+        },
+        {
+          "accountNo": 10,
+          "profileKey": "pixel_6_api33"
+        },
+        {
+          "accountNo": 11,
+          "profileKey": "pixel_6_pro_api34"
+        },
+        {
+          "accountNo": 12,
+          "profileKey": "pixel_7_api35"
+        }
+      ],
+      "gradleVersion": null
+    },
+    {
+      "slug": "esik",
+      "displayName": "EŞİK",
+      "repository": "slhkurt/ESIK",
+      "appPath": "ESIK",
+      "platform": "android",
+      "buildSystem": "gradle",
+      "packageId": "com.esik.app",
+      "enabled": true,
+      "suite": "android-smoke",
+      "suiteConfig": {
+        "checks": [
+          "backend_unit_tests",
+          "unit_tests",
+          "assemble_debug",
+          "install",
+          "launch",
+          "process_alive",
+          "package_metadata",
+          "logcat_on_failure"
+        ],
+        "deviceCount": 12
+      },
+      "schedule": {
+        "cron": "30 7 * * *",
+        "timezone": "Europe/Istanbul"
+      },
+      "deviceProfiles": [
+        "pixel_2_api30",
+        "pixel_2_xl_api30",
+        "pixel_3_api31",
+        "pixel_3_xl_api32",
+        "pixel_3a_api33",
+        "pixel_4_api34",
+        "pixel_4_xl_api35",
+        "pixel_4a_api30",
+        "pixel_5_api32",
+        "pixel_6_api33",
+        "pixel_6_pro_api34",
+        "pixel_7_api35"
+      ],
+      "accountAssignments": [
+        {
+          "accountNo": 1,
+          "profileKey": "pixel_2_api30"
+        },
+        {
+          "accountNo": 2,
+          "profileKey": "pixel_2_xl_api30"
+        },
+        {
+          "accountNo": 3,
+          "profileKey": "pixel_3_api31"
+        },
+        {
+          "accountNo": 4,
+          "profileKey": "pixel_3_xl_api32"
+        },
+        {
+          "accountNo": 5,
+          "profileKey": "pixel_3a_api33"
+        },
+        {
+          "accountNo": 6,
+          "profileKey": "pixel_4_api34"
+        },
+        {
+          "accountNo": 7,
+          "profileKey": "pixel_4_xl_api35"
+        },
+        {
+          "accountNo": 8,
+          "profileKey": "pixel_4a_api30"
+        },
+        {
+          "accountNo": 9,
+          "profileKey": "pixel_5_api32"
+        },
+        {
+          "accountNo": 10,
+          "profileKey": "pixel_6_api33"
+        },
+        {
+          "accountNo": 11,
+          "profileKey": "pixel_6_pro_api34"
+        },
+        {
+          "accountNo": 12,
+          "profileKey": "pixel_7_api35"
+        }
+      ],
+      "gradleVersion": "8.13",
+      "gradleModulePath": "android/app",
+      "gradleModuleTaskPath": "app"
+    },
+    {
+      "slug": "cvradar",
+      "displayName": "CV Radar",
+      "repository": "slhkurt/CVRadar",
+      "appPath": ".",
+      "platform": "android",
+      "buildSystem": "gradle",
+      "packageId": "com.aistudio.cvradar.k7m9xp",
+      "enabled": true,
+      "suite": "android-smoke",
+      "suiteConfig": {
+        "checks": [
+          "unit_tests",
+          "assemble_debug",
+          "install",
+          "launch",
+          "process_alive",
+          "package_metadata",
+          "logcat_on_failure"
+        ],
+        "deviceCount": 12
+      },
+      "schedule": {
+        "cron": "30 7 * * *",
+        "timezone": "Europe/Istanbul"
+      },
+      "deviceProfiles": [
+        "pixel_2_api30",
+        "pixel_2_xl_api30",
+        "pixel_3_api31",
+        "pixel_3_xl_api32",
+        "pixel_3a_api33",
+        "pixel_4_api34",
+        "pixel_4_xl_api35",
+        "pixel_4a_api30",
+        "pixel_5_api32",
+        "pixel_6_api33",
+        "pixel_6_pro_api34",
+        "pixel_7_api35"
+      ],
+      "accountAssignments": [
+        {
+          "accountNo": 1,
+          "profileKey": "pixel_2_api30"
+        },
+        {
+          "accountNo": 2,
+          "profileKey": "pixel_2_xl_api30"
+        },
+        {
+          "accountNo": 3,
+          "profileKey": "pixel_3_api31"
+        },
+        {
+          "accountNo": 4,
+          "profileKey": "pixel_3_xl_api32"
+        },
+        {
+          "accountNo": 5,
+          "profileKey": "pixel_3a_api33"
+        },
+        {
+          "accountNo": 6,
+          "profileKey": "pixel_4_api34"
+        },
+        {
+          "accountNo": 7,
+          "profileKey": "pixel_4_xl_api35"
+        },
+        {
+          "accountNo": 8,
+          "profileKey": "pixel_4a_api30"
+        },
+        {
+          "accountNo": 9,
+          "profileKey": "pixel_5_api32"
+        },
+        {
+          "accountNo": 10,
+          "profileKey": "pixel_6_api33"
+        },
+        {
+          "accountNo": 11,
+          "profileKey": "pixel_6_pro_api34"
+        },
+        {
+          "accountNo": 12,
+          "profileKey": "pixel_7_api35"
+        }
+      ],
+      "gradleVersion": "9.3.1",
+      "gradleModulePath": "app",
+      "qaDefaultWebClientIdFallback": true,
+      "gradleModuleTaskPath": "app"
+    }
+  ]
+}
