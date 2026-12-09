@@ -1,0 +1,85 @@
+name: Multi-App QA Orchestrator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "qa-platform/**"
+      - "!qa-platform/README.md"
+      - "!qa-platform/scripts/reconcile-runs.mjs"
+      - ".github/workflows/app-qa-orchestrator.yml"
+      - ".github/workflows/app-qa-reusable-v2.yml"
+  workflow_dispatch:
+    inputs:
+      app_slug:
+        description: Which registered app should be tested
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - niyet
+          - esik
+          - cvradar
+  schedule:
+    - cron: "30 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-app-qa-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  niyet:
+    name: NİYET — Android QA
+    if: ${{ (github.event_name != 'schedule' || github.run_started_at < '2026-12-24T00:00:00Z') && (github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'niyet') }}
+    uses: ./.github/workflows/app-qa-reusable-v2.yml
+    with:
+      repository_full_name: slhkurt/NIYET_V1
+      repository_ref: main
+      app_slug: niyet
+      app_path: mobile/v0.36-complete-suite
+      package_id: com.niyet.mobile
+      build_system: expo
+      suite_key: android-smoke
+    secrets: inherit
+
+  esik:
+    name: EŞİK — Android QA
+    if: ${{ (github.event_name != 'schedule' || github.run_started_at < '2026-12-24T00:00:00Z') && (github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'esik') }}
+    uses: ./.github/workflows/app-qa-reusable-v2.yml
+    with:
+      repository_full_name: slhkurt/ESIK
+      repository_ref: main
+      app_slug: esik
+      app_path: ESIK
+      package_id: com.esik.app
+      build_system: gradle
+      gradle_module_path: android/app
+      gradle_module_task_path: app
+      gradle_version: "8.13"
+      suite_key: android-smoke
+      python_test_directory: ESIK
+      python_requirements_file: backend/requirements.txt
+      python_test_target: backend/test_scraper_logic.py
+    secrets: inherit
+
+  cvradar:
+    name: CV Radar — Android QA
+    if: ${{ (github.event_name != 'schedule' || github.run_started_at < '2026-12-24T00:00:00Z') && (github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'cvradar') }}
+    uses: ./.github/workflows/app-qa-reusable-v2.yml
+    with:
+      repository_full_name: slhkurt/CVRadar
+      repository_ref: main
+      app_slug: cvradar
+      app_path: .
+      package_id: com.aistudio.cvradar.k7m9xp
+      build_system: gradle
+      gradle_module_path: app
+      gradle_module_task_path: app
+      qa_default_web_client_id_fallback: true
+      gradle_version: "9.3.1"
+      suite_key: android-smoke
+    secrets: inherit
