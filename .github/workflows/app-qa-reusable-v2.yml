@@ -1,0 +1,398 @@
+name: Reusable Multi-App Android QA
+
+on:
+  workflow_call:
+    inputs:
+      repository_full_name:
+        description: GitHub owner/repository containing the app
+        required: true
+        type: string
+      repository_ref:
+        description: Branch, tag or SHA to test
+        required: false
+        default: main
+        type: string
+      app_slug:
+        required: true
+        type: string
+      app_path:
+        description: App root relative to the checked-out application repository; use . for repository root
+        required: true
+        type: string
+      package_id:
+        required: true
+        type: string
+      build_system:
+        description: expo or gradle
+        required: false
+        default: expo
+        type: string
+      gradle_module_path:
+        description: Native Gradle module directory relative to app_path, such as app or android/app
+        required: false
+        default: app
+        type: string
+      gradle_module_task_path:
+        description: Gradle project task path without leading colon, such as app
+        required: false
+        default: app
+        type: string
+      gradle_version:
+        description: Gradle version used when the project has no Gradle wrapper
+        required: false
+        default: "8.13"
+        type: string
+      qa_default_web_client_id_fallback:
+        description: Add a QA-only empty Google web client resource if the app's Firebase config is not present
+        required: false
+        default: false
+        type: boolean
+      suite_key:
+        required: false
+        default: android-smoke
+        type: string
+      python_test_directory:
+        required: false
+        default: ""
+        type: string
+      python_requirements_file:
+        required: false
+        default: ""
+        type: string
+      python_test_target:
+        required: false
+        default: ""
+        type: string
+      supabase_url:
+        required: false
+        default: https://cjtnmaeogjfnwyhwjprg.supabase.co
+        type: string
+      device_matrix_json:
+        required: false
+        default: '[{"device":"Pixel 2","profile":"pixel_2","profile_key":"pixel_2_api30","account_no":1,"api":30},{"device":"Pixel 2 XL","profile":"pixel_2_xl","profile_key":"pixel_2_xl_api30","account_no":2,"api":30},{"device":"Pixel 3","profile":"pixel_3","profile_key":"pixel_3_api31","account_no":3,"api":31},{"device":"Pixel 3 XL","profile":"pixel_3_xl","profile_key":"pixel_3_xl_api32","account_no":4,"api":32},{"device":"Pixel 3a","profile":"pixel_3a","profile_key":"pixel_3a_api33","account_no":5,"api":33},{"device":"Pixel 4","profile":"pixel_4","profile_key":"pixel_4_api34","account_no":6,"api":34},{"device":"Pixel 4 XL","profile":"pixel_4_xl","profile_key":"pixel_4_xl_api35","account_no":7,"api":35},{"device":"Pixel 4a","profile":"pixel_4a","profile_key":"pixel_4a_api30","account_no":8,"api":30},{"device":"Pixel 5","profile":"pixel_5","profile_key":"pixel_5_api32","account_no":9,"api":32},{"device":"Pixel 6","profile":"pixel_6","profile_key":"pixel_6_api33","account_no":10,"api":33},{"device":"Pixel 6 Pro","profile":"pixel_6_pro","profile_key":"pixel_6_pro_api34","account_no":11,"api":34},{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]'
+        type: string
+    secrets:
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Validate, build and register
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+    outputs:
+      reporting_enabled: ${{ steps.register-run.outputs.created || steps.reporting-disabled.outputs.created }}
+    steps:
+      - name: Checkout shared QA platform
+        uses: actions/checkout@v4
+        with:
+          repository: slhkurt/QA_TEST_MANAGER
+          ref: main
+          path: qa-platform-source
+      - name: Checkout application source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repository_full_name }}
+          ref: ${{ inputs.repository_ref }}
+          path: app-source
+      - name: Validate central registry
+        working-directory: qa-platform-source
+        run: node qa-platform/scripts/validate-registry.mjs
+      - name: Set up Node.js
+        if: inputs.build_system == 'expo'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Python
+        if: inputs.python_test_target != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run optional Python backend tests
+        if: inputs.python_test_target != ''
+        working-directory: app-source/${{ inputs.python_test_directory }}
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r '${{ inputs.python_requirements_file }}'
+          python -m pytest '${{ inputs.python_test_target }}' -q
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        if: inputs.build_system == 'gradle'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ inputs.gradle_version }}
+      - name: Sync central registry to Supabase
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node qa-platform/scripts/sync-registry.mjs
+      - name: Install and validate Expo app
+        if: inputs.build_system == 'expo'
+        working-directory: app-source/${{ inputs.app_path }}
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+          npm test --if-present
+          npx expo install --check
+          mkdir -p "$GITHUB_WORKSPACE/test-results"
+          npx expo config --type public > "$GITHUB_WORKSPACE/test-results/expo-config.json"
+      - name: Generate Expo Android project
+        if: inputs.build_system == 'expo'
+        working-directory: app-source/${{ inputs.app_path }}
+        run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
+      - name: Align Expo namespace and BuildConfig
+        if: inputs.build_system == 'expo'
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_PACKAGE_ID: ${{ inputs.package_id }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          app = Path("android/app")
+          mains = list((app / "src/main/java").rglob("MainActivity.kt")) + list((app / "src/main/java").rglob("MainActivity.java"))
+          if len(mains) != 1:
+              raise SystemExit("Expected exactly one native MainActivity source file")
+          source = mains[0].read_text()
+          match = re.search(r"^\s*package\s+([\w.]+)\s*;?\s*$", source, re.M)
+          if not match:
+              raise SystemExit("Native activity package declaration not found")
+          namespace = match.group(1)
+          gradle = app / "build.gradle"
+          text = gradle.read_text()
+          block = re.search(r"\bandroid\s*\{", text)
+          if not block:
+              raise SystemExit("android block not found")
+          ns = re.search(r'(?m)^\s*namespace\s+["\'][^"\']+["\']\s*$', text)
+          if ns:
+              indent = re.match(r"\s*", ns.group()).group()
+              text = text[:ns.start()] + indent + 'namespace "' + namespace + '"' + text[ns.end():]
+          else:
+              pos = text.find("{", block.start(), block.end()) + 1
+              text = text[:pos] + '\n    namespace "' + namespace + '"' + text[pos:]
+          features = re.search(r"\bbuildFeatures\s*\{", text)
+          if features:
+              pos = text.find("{", features.start(), features.end()) + 1
+              depth, end = 1, pos
+              while end < len(text) and depth:
+                  if text[end] == "{": depth += 1
+                  elif text[end] == "}": depth -= 1
+                  end += 1
+              if not re.search(r"\bbuildConfig\s+true\b", text[pos:end]):
+                  text = text[:pos] + "\n        buildConfig true" + text[pos:]
+          else:
+              block = re.search(r"\bandroid\s*\{", text)
+              pos = text.find("{", block.start(), block.end()) + 1
+              text = text[:pos] + "\n    buildFeatures { buildConfig true }\n" + text[pos:]
+          gradle.write_text(text)
+          print("Expo namespace aligned to " + namespace)
+          PY
+      - name: Prepare standard QA debug keystore
+        if: inputs.build_system == 'gradle'
+        working-directory: app-source/${{ inputs.app_path }}
+        run: |
+          set -euo pipefail
+          if [ ! -s debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+      - name: Prepare QA-only Google client resource fallback
+        if: inputs.build_system == 'gradle' && inputs.qa_default_web_client_id_fallback
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
+        run: |
+          set -euo pipefail
+          RES="$QA_GRADLE_MODULE_PATH/src/main/res"
+          if ! grep -Rqs 'name="default_web_client_id"' "$RES" 2>/dev/null; then
+            mkdir -p "$RES/values"
+            cat > "$RES/values/qa-google-services-fallback.xml" <<'XML'
+          <resources>
+              <string name="default_web_client_id" translatable="false"></string>
+          </resources>
+          XML
+            echo "Added empty QA-only resource; no Firebase credentials or production config were generated."
+          fi
+      - name: Run native Gradle unit tests
+        if: inputs.build_system == 'gradle'
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_GRADLE_MODULE_TASK_PATH: ${{ inputs.gradle_module_task_path }}
+        run: |
+          set -euo pipefail
+          MODULE_TASK=":${QA_GRADLE_MODULE_TASK_PATH//\//:}"
+          if [ -x ./gradlew ]; then
+            ./gradlew --no-daemon "$MODULE_TASK:testDebugUnitTest"
+          else
+            gradle --no-daemon "$MODULE_TASK:testDebugUnitTest"
+          fi
+      - name: Build Android debug APK
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_BUILD_SYSTEM: ${{ inputs.build_system }}
+          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
+          QA_GRADLE_MODULE_TASK_PATH: ${{ inputs.gradle_module_task_path }}
+        run: |
+          set -euo pipefail
+          if [ "$QA_BUILD_SYSTEM" = "expo" ]; then
+            cd android
+            chmod +x gradlew
+            ./gradlew --no-daemon assembleDebug
+            MODULE_PATH="app"
+          elif [ "$QA_BUILD_SYSTEM" = "gradle" ]; then
+            MODULE_PATH="$QA_GRADLE_MODULE_PATH"
+            MODULE_TASK=":${QA_GRADLE_MODULE_TASK_PATH//\//:}"
+            if [ -f gradlew ]; then chmod +x gradlew; ./gradlew --no-daemon "$MODULE_TASK:assembleDebug"; else gradle --no-daemon "$MODULE_TASK:assembleDebug"; fi
+          else
+            echo "::error::Unsupported build system: $QA_BUILD_SYSTEM"
+            exit 1
+          fi
+          APK="$MODULE_PATH/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$APK" ]; then
+            echo "::error::Expected APK not found at $APK"
+            find . -path '*/build/outputs/apk/debug/*.apk' -type f -print
+            exit 1
+          fi
+          ANDROID_AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$ANDROID_AAPT" ]; then echo "::error::Android aapt tool not found"; exit 1; fi
+          ACTUAL_PACKAGE="$("$ANDROID_AAPT" dump badging "$APK" | grep -m1 '^package:' | cut -d "'" -f2)"
+          if [ "$ACTUAL_PACKAGE" != "${{ inputs.package_id }}" ]; then
+            echo "::error::APK package mismatch. Expected ${{ inputs.package_id }}, found $ACTUAL_PACKAGE"
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/test-results"
+          cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
+          printf '{"app_slug":"%s","package_id":"%s","build_system":"%s","gradle_module_path":"%s","commit_sha":"%s"}\n' "${{ inputs.app_slug }}" "${{ inputs.package_id }}" "$QA_BUILD_SYSTEM" "$QA_GRADLE_MODULE_PATH" "${{ github.sha }}" > "$GITHUB_WORKSPACE/test-results/build-metadata.json"
+      - name: Register QA run in Supabase
+        id: register-run
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_APP_SLUG: ${{ inputs.app_slug }}
+          QA_SUITE_KEY: ${{ inputs.suite_key }}
+        run: node qa-platform/scripts/create-run.mjs
+      - name: Mark central reporting disabled
+        id: reporting-disabled
+        if: always() && steps.register-run.outputs.created != 'true'
+        run: echo "created=false" >> "$GITHUB_OUTPUT"
+      - name: Upload built APK and run context
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: error
+          retention-days: 14
+
+  devices:
+    name: ${{ matrix.device }} — API ${{ matrix.api }}
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include: ${{ fromJSON(inputs.device_matrix_json) }}
+    steps:
+      - name: Checkout shared QA platform
+        uses: actions/checkout@v4
+        with:
+          repository: slhkurt/QA_TEST_MANAGER
+          ref: main
+          path: qa-platform-source
+      - name: Download built APK and run context
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results
+      - name: Install, launch and smoke-test
+        id: emulator-smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -euo pipefail
+            adb install -r test-results/app-debug.apk
+            adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
+            APP_PID=""
+            for attempt in $(seq 1 30); do
+              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" | tr -d '\r' || true)"
+              if [ -n "$APP_PID" ]; then break; fi
+              sleep 2
+            done
+            if [ -z "$APP_PID" ]; then
+              mkdir -p test-results
+              adb logcat -d -t 5000 > test-results/android-logcat.txt
+              adb shell dumpsys activity activities > test-results/android-activities.txt || true
+              echo "::error::App process did not remain alive after launch on ${{ matrix.device }} / API ${{ matrix.api }}"
+              exit 1
+            fi
+            adb shell dumpsys activity activities > test-results/android-activities.txt
+            adb shell dumpsys package "${{ inputs.package_id }}" > test-results/android-package.txt
+            echo "PASS: ${{ matrix.device }} / Android API ${{ matrix.api }}"
+      - name: Record device result in Supabase
+        if: always() && github.event_name != 'pull_request' && needs.build.outputs.reporting_enabled == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_DEVICE_STATUS: ${{ steps.emulator-smoke.outcome }}
+          QA_PROFILE_KEY: ${{ matrix.profile_key }}
+          QA_ACCOUNT_NO: ${{ matrix.account_no }}
+          QA_DEVICE_NAME: ${{ matrix.device }}
+          QA_API_LEVEL: ${{ matrix.api }}
+        run: node qa-platform/scripts/record-device.mjs
+      - name: Upload device diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-device-${{ inputs.app_slug }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  finalize:
+    name: Finalize central QA report
+    if: always() && needs.build.result == 'success' && needs.build.outputs.reporting_enabled == 'true'
+    needs: [build, devices]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout shared QA platform
+        uses: actions/checkout@v4
+        with:
+          repository: slhkurt/QA_TEST_MANAGER
+          ref: main
+          path: qa-platform-source
+      - name: Download run context
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results
+      - name: Finalize central QA report
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_BUILD_RESULT: ${{ needs.build.result }}
+          QA_DEVICE_RESULT: ${{ needs.devices.result }}
+        run: node qa-platform/scripts/finalize-run.mjs
