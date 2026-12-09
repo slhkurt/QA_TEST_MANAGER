@@ -12,6 +12,10 @@ This repository is the single source of truth for shared Android QA orchestratio
 
 The app source repositories remain separate. This repository checks them out read-only during CI; it does not copy, move, or overwrite their application source.
 
+## Real test email pool
+
+The 12 real Gmail addresses supplied by the owner are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). The CI workflow resolves each email by account number at runtime and records the assigned email with the device result. The account records are marked non-placeholder; mailbox access and app-level authentication are not inferred from that flag. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
+
 ## Workflows
 
 - `.github/workflows/app-qa-orchestrator.yml`: central daily schedule (07:30 Europe/Istanbul), manual selection and the 14-day test-window guard.
@@ -34,7 +38,7 @@ The control plane uses the existing Supabase project `cjtnmaeogjfnwyhwjprg`. The
 
 ## Test boundary and account safety
 
-The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It is not yet an authenticated end-to-end account journey. Account assignment rows in the registry are test-slot mappings, not proof of real email accounts or successful sign-in.
+The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves the real email assigned to each account slot and records that mapping, but it is not yet an authenticated end-to-end account journey. The existence of a real email address does not prove that the app account is registered or that sign-in succeeded.
 
 No Gmail/Google passwords, OTPs, service keys or app user passwords are stored in this repository. The existing 12 email slots must be populated with real addresses before account-based registration/login tests can be implemented. The app-specific authentication flows also need to be verified separately.
 
