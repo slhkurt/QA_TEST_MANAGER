@@ -21,6 +21,8 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Reconcile completed or cancelled GitHub runs with Supabase
-        if: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        if: env.QA_REPORTING_ENABLED == 'true'
         working-directory: .
         env:
           SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
@@ -37,5 +39,5 @@ jobs:
           GITHUB_API_URL: ${{ github.api_url }}
         run: node qa-platform/scripts/reconcile-runs.mjs
       - name: Explain skipped reconciliation
-        if: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY == '' }}
+        if: env.QA_REPORTING_ENABLED != 'true'
         run: echo 'Supabase reconciliation skipped; add SUPABASE_SERVICE_ROLE_KEY to this repository.'
