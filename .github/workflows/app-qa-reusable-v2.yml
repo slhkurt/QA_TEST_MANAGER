@@ -319,6 +319,15 @@ jobs:
         with:
           name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results
+      - name: Resolve assigned real email account
+        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_APP_SLUG: ${{ inputs.app_slug }}
+          QA_ACCOUNT_NO: ${{ matrix.account_no }}
+        run: node qa-platform/scripts/resolve-account.mjs
       - name: Install, launch and smoke-test
         id: emulator-smoke
         uses: reactivecircus/android-emulator-runner@v2
@@ -332,6 +341,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
             set -euo pipefail
+            if [ -n "${QA_TEST_EMAIL:-}" ]; then echo "Using assigned real-email account slot ${{ matrix.account_no }} for ${{ inputs.app_slug }}."; else echo "Real-email account lookup skipped; Supabase secret is not configured."; fi
             adb install -r test-results/app-debug.apk
             adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
             APP_PID=""
