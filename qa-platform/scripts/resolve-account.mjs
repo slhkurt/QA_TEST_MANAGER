@@ -1,0 +1,31 @@
+import { appendFileSync } from 'node:fs';
+import { supabaseRequest } from './supabase-rest.mjs';
+
+const appSlug = process.env.QA_APP_SLUG || '';
+const accountNo = Number(process.env.QA_ACCOUNT_NO || 0);
+if (!appSlug || !Number.isInteger(accountNo) || accountNo < 1 || accountNo > 12) {
+  throw new Error('QA_APP_SLUG and a valid QA_ACCOUNT_NO (1-12) are required.');
+}
+const assignments = await supabaseRequest(
+  `app_account_assignments?select=account_no,app_slug,enabled&app_slug=eq.${encodeURIComponent(appSlug)}&account_no=eq.${accountNo}&enabled=eq.true`
+);
+if (!Array.isArray(assignments) || assignments.length !== 1) {
+  throw new Error(`No unique enabled account assignment found for ${appSlug} / ${accountNo}.`);
+}
+const accounts = await supabaseRequest(
+  `app_account_pool?select=account_no,email,email_provider,is_placeholder,status&account_no=eq.${accountNo}`
+);
+if (!Array.isArray(accounts) || accounts.length !== 1) {
+  throw new Error(`Account pool entry ${accountNo} was not found.`);
+}
+const account = accounts[0];
+if (account.is_placeholder !== false || !account.email || !/^.+@.+\\..+$/.test(account.email)) {
+  throw new Error(`Account ${accountNo} is not a populated real-email record.`);
+}
+if (process.env.GITHUB_ENV) {
+  appendFileSync(process.env.GITHUB_ENV, `QA_TEST_EMAIL=${account.email}\\n`);
+}
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `email_ready=true\\n`);
+}
+console.log(`Resolved real test email for ${appSlug}, account ${accountNo}; address masked for log safety.`);
