@@ -345,7 +345,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
-            set -euo pipefail
+            set -eu
             if [ -n "${QA_TEST_EMAIL:-}" ]; then echo "Using assigned real-email account slot ${{ matrix.account_no }} for ${{ inputs.app_slug }}."; else echo "Real-email account lookup skipped; Supabase secret is not configured."; fi
             adb install -r test-results/app-debug.apk
             adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
