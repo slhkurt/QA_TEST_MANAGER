@@ -302,11 +302,11 @@ jobs:
     env:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     if: needs.build.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
         include: ${{ fromJSON(inputs.device_matrix_json) }}
     steps:
@@ -333,6 +333,8 @@ jobs:
       - name: Install, launch and smoke-test
         id: emulator-smoke
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
