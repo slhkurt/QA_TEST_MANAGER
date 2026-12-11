@@ -14,11 +14,12 @@ The app source repositories remain separate. This repository checks them out rea
 
 ## Real test email pool
 
-The 12 real Gmail addresses supplied by the owner are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). The CI workflow resolves each email by account number at runtime and records the assigned email with the device result. The account records are marked non-placeholder; mailbox access and app-level authentication are not inferred from that flag. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
+The 12 email records are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). The CI workflow resolves the assigned account slot at runtime and records only its account number; full email addresses are not written to test events or workflow logs. The current database check found 12 non-placeholder records, but 0 mailboxes and 0 Google accounts marked verified. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
 
 ## Workflows
 
-- `.github/workflows/app-qa-orchestrator.yml`: central daily schedule (07:30 Europe/Istanbul), manual selection and the 14-day test-window guard.
+- `.github/workflows/app-qa-orchestrator.yml`: central daily schedule (07:30 Europe/Istanbul), manual selection and all-app orchestration.
+- `.github/workflows/qa-daily-schedule-watchdog.yml`: backup dispatch at 07:45 Türkiye time if the scheduled run was missed or failed.
 - `.github/workflows/app-qa-reusable-v2.yml`: shared build and Android emulator workflow.
 - `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase.
 
@@ -38,7 +39,7 @@ The control plane uses the existing Supabase project `cjtnmaeogjfnwyhwjprg`. The
 
 ## Test boundary and account safety
 
-The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves the real email assigned to each account slot and records that mapping, but it is not yet an authenticated end-to-end account journey. The existence of a real email address does not prove that the app account is registered or that sign-in succeeded.
+The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves an assigned account slot, but it is not yet an authenticated end-to-end account journey. The existence of an email record does not prove that the mailbox or Google account is verified, that an app account is registered, or that sign-in succeeded.
 
 No Gmail/Google passwords, OTPs, service keys or app user passwords are stored in this repository. The existing 12 email slots must be populated with real addresses before account-based registration/login tests can be implemented. The app-specific authentication flows also need to be verified separately.
 
@@ -46,9 +47,11 @@ No Gmail/Google passwords, OTPs, service keys or app user passwords are stored i
 
 Open **Actions → Multi-App QA Orchestrator → Run workflow** and select `all`, `niyet`, `esik` or `cvradar`.
 
-The daily window is configured for 10–23 December 2026, every day including weekends, at 07:30 Türkiye time. Scheduled execution is bounded by the workflow's UTC end-date guard.
+The daily schedule is configured for every day, including weekends, at 07:30 Türkiye time. The watchdog runs at 07:45 Türkiye time and dispatches a backup run if that day's scheduled run did not start or did not complete successfully.
 
 ## Dashboard and account manager
+
+Email delivery is not yet configured. Automatic email reports require an approved sender account and repository SMTP/App Password secrets; until those are supplied, the run summary is available in GitHub Actions and Supabase.
 
 The existing manager UI remains published at:
 `https://slhkurt.github.io/NIYET_V1/qa-manager/`
