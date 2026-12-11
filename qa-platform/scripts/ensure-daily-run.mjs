@@ -1,3 +1,5 @@
+import { shouldDispatchDailyBackup } from './daily-run-policy.mjs';
+
 const repository = process.env.GITHUB_REPOSITORY || '';
 const token = process.env.GITHUB_TOKEN || '';
 const apiBase = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, '');
@@ -8,14 +10,22 @@ if (!repository.includes('/') || !token) {
 }
 
 const now = new Date();
-const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-const gateMinutes = 5 * 60 + 15; // 08:15 Türkiye time; allow the 07:30 schedule and 07:46 watchdog to run first.
-if (utcMinutes < gateMinutes) {
+const localParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+}).formatToParts(now);
+const localHour = Number(localParts.find(part => part.type === 'hour')?.value);
+const localMinute = Number(localParts.find(part => part.type === 'minute')?.value);
+const localMinutes = localHour * 60 + localMinute;
+const gateMinutes = 8 * 60 + 15;
+if (localMinutes < gateMinutes) {
   console.log('Daily-run backup check skipped before 08:15 Europe/Istanbul.');
   process.exit(0);
 }
 
-const today = now.toISOString().slice(0, 10);
+const dateParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit'
+}).formatToParts(now);
+const today = `${dateParts.find(part => part.type === 'year')?.value}-${dateParts.find(part => part.type === 'month')?.value}-${dateParts.find(part => part.type === 'day')?.value}`;
 const [owner, repo] = repository.split('/');
 const headers = {
   authorization: `Bearer ${token}`,
@@ -34,17 +44,12 @@ async function getRuns(event) {
 const scheduledRuns = await getRuns('schedule');
 const dispatchRuns = await getRuns('workflow_dispatch');
 const pushRuns = await getRuns('push');
-const scheduledHealthy = scheduledRuns.some(run => run.status !== 'completed' || run.conclusion === 'success');
-// A user-initiated or watchdog dispatch is enough for today; avoid retry loops and duplicate full matrices in the shared QA queue. Keep the UTC-day guard stable.
-const allAppRunAlreadyStarted =
-  dispatchRuns.some(run => String(run.display_title || '').toLowerCase().endsWith('all')) ||
-  pushRuns.some(run =>
-    String(run.display_title || '').toLowerCase().endsWith('all') &&
-    (run.status !== 'completed' || run.conclusion === 'success')
-  );
+const shouldDispatch = shouldDispatchDailyBackup({ scheduledRuns, dispatchRuns, pushRuns });
 
-if (scheduledHealthy || allAppRunAlreadyStarted) {
-  const reason = scheduledHealthy ? 'today’s scheduled run is active or successful' : 'a successful all-app push/manual/backup run already exists today';
+if (!shouldDispatch) {
+  const reason = scheduledRuns.some(run => run.status !== 'completed' || run.conclusion === 'success')
+    ? 'today’s scheduled run is active or successful'
+    : 'an active or successful all-app push/manual/backup run already exists today';
   console.log(`Daily QA assurance: no backup needed; ${reason}.`);
   if (summaryPath) {
     const { appendFileSync } = await import('node:fs');
