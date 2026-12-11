@@ -34,7 +34,7 @@ async function getRuns(event) {
 const scheduledRuns = await getRuns('schedule');
 const dispatchRuns = await getRuns('workflow_dispatch');
 const scheduledHealthy = scheduledRuns.some(run => run.status !== 'completed' || run.conclusion === 'success');
-// A user-initiated or watchdog dispatch is enough for today; avoid retry loops and duplicate full matrices in the shared QA queue.
+// A user-initiated or watchdog dispatch is enough for today; avoid retry loops and duplicate full matrices in the shared QA queue. Keep the UTC-day guard stable.
 const manualOrBackupAlreadyStarted = dispatchRuns.length > 0;
 
 if (scheduledHealthy || manualOrBackupAlreadyStarted) {
