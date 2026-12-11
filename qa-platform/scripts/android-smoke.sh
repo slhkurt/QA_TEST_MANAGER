@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+RESULTS_DIR="test-results"
+SERIAL="${ANDROID_SERIAL:-emulator-5554}"
+PACKAGE_ID="${QA_PACKAGE_ID:?QA_PACKAGE_ID is required}"
+DEVICE_NAME="${QA_DEVICE_NAME:-$SERIAL}"
+API_LEVEL="${QA_API_LEVEL:-unknown}"
+
+mkdir -p "$RESULTS_DIR"
+
+collect_diagnostics() {
+  adb -s "$SERIAL" devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
+  adb -s "$SERIAL" logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
+  adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
+  adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
+  adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
+  adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
+}
+
+fail() {
+  message="$1"
+  echo "::error::$message"
+  collect_diagnostics
+  printf '{"status":"failed","device":"%s","api_level":"%s","package_id":"%s","reason":"%s"}\n' "$DEVICE_NAME" "$API_LEVEL" "$PACKAGE_ID" "$message" > "$RESULTS_DIR/smoke-result.json"
+  exit 1
+}
+
+adb -s "$SERIAL" reconnect offline >/dev/null 2>&1 || true
+if ! timeout 120 adb -s "$SERIAL" wait-for-device; then
+  fail "ADB did not reach device state for $DEVICE_NAME"
+fi
+
+BOOTED=""
+for attempt in $(seq 1 30); do
+  BOOTED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  if [ "$BOOTED" = "1" ]; then
+    break
+  fi
+  sleep 2
+done
+if [ "$BOOTED" != "1" ]; then
+  fail "Android boot did not complete on $DEVICE_NAME / API $API_LEVEL"
+fi
+
+if [ ! -s "$RESULTS_DIR/app-debug.apk" ]; then
+  fail "Built APK is missing from $RESULTS_DIR"
+fi
+
+adb -s "$SERIAL" logcat -c >/dev/null 2>&1 || true
+if ! adb -s "$SERIAL" install -r "$RESULTS_DIR/app-debug.apk"; then
+  fail "APK installation failed on $DEVICE_NAME"
+fi
+
+INSTALLED_PATH="$(adb -s "$SERIAL" shell pm path "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
+if [ -z "$INSTALLED_PATH" ]; then
+  fail "Package $PACKAGE_ID is not installed on $DEVICE_NAME"
+fi
+
+if ! adb -s "$SERIAL" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1; then
+  fail "Launcher start failed on $DEVICE_NAME"
+fi
+
+APP_PID=""
+for attempt in $(seq 1 30); do
+  APP_PID="$(adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
+  if [ -n "$APP_PID" ]; then
+    break
+  fi
+  sleep 2
+done
+if [ -z "$APP_PID" ]; then
+  fail "App process did not remain alive after launch on $DEVICE_NAME / API $API_LEVEL"
+fi
+
+adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
+adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
+adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
+printf '{"status":"passed","device":"%s","api_level":"%s","package_id":"%s","pid":"%s","authenticated":false}\n' "$DEVICE_NAME" "$API_LEVEL" "$PACKAGE_ID" "$APP_PID" > "$RESULTS_DIR/smoke-result.json"
+printf 'PASS: %s / API %s / PID %s\n' "$DEVICE_NAME" "$API_LEVEL" "$APP_PID"
