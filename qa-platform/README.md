@@ -51,7 +51,7 @@ The daily schedule is configured for every day, including weekends, at 07:30 Tü
 
 ## Dashboard and account manager
 
-Email delivery is not yet configured. Automatic email reports require an approved sender account and repository SMTP/App Password secrets; until those are supplied, the run summary is available in GitHub Actions and Supabase.
+Optional email reporting is implemented in `.github/workflows/qa-email-report.yml`. It sends one consolidated report after scheduled or manually requested all-app runs. To enable delivery, add these repository Actions secrets: `QA_REPORT_GMAIL_USER` (Gmail sender), `QA_REPORT_GMAIL_APP_PASSWORD` (a Gmail App Password; never a normal account password), and `QA_REPORT_RECIPIENT` (recipient address). Until these are supplied, the report remains available in GitHub Actions and Supabase.
 
 The existing manager UI remains published at:
 `https://slhkurt.github.io/NIYET_V1/qa-manager/`
