@@ -33,6 +33,7 @@ async function getRuns(event) {
 
 const scheduledRuns = await getRuns('schedule');
 const dispatchRuns = await getRuns('workflow_dispatch');
+const pushRuns = await getRuns('push');
 const scheduledHealthy = scheduledRuns.some(run => run.status !== 'completed' || run.conclusion === 'success');
 // A user-initiated or watchdog dispatch is enough for today; avoid retry loops and duplicate full matrices in the shared QA queue. Keep the UTC-day guard stable.
 const allAppRunAlreadyStarted =
