@@ -41,6 +41,16 @@ jobs:
           QA_PARENT_EVENT: ${{ github.event.workflow_run.event }}
           QA_PARENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: node qa-platform/scripts/build-email-report.mjs
+      - name: Upload consolidated QA report
+        if: steps.prepare.outputs.report_generated == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ github.event.workflow_run.id }}
+          path: |
+            qa-report.txt
+            qa-report.html
+          if-no-files-found: error
+          retention-days: 30
       - name: Send email report for scheduled or manually requested runs
         if: env.QA_EMAIL_ENABLED == 'true' && steps.prepare.outputs.report_generated == 'true' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
         uses: dawidd6/action-send-mail@v24
