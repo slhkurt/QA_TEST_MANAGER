@@ -64,6 +64,8 @@ jobs:
           grep -Fq 'cron: "30 4 * * *"' .github/workflows/app-qa-orchestrator.yml
           grep -Fq "run-name: QA multi-app" .github/workflows/app-qa-orchestrator.yml
           grep -Fq "display_title" .github/workflows/qa-daily-schedule-watchdog.yml
+          grep -Fq "pushRuns" .github/workflows/qa-daily-schedule-watchdog.yml
+          grep -Fq "pushRuns" qa-platform/scripts/ensure-daily-run.mjs
           grep -Fq "display_title" qa-platform/scripts/ensure-daily-run.mjs
           grep -Fq 'cron: "46 4 * * *"' .github/workflows/qa-daily-schedule-watchdog.yml
           grep -Fq "workflow_repository_full_name" qa-platform/scripts/reconcile-runs.mjs
