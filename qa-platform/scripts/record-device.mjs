@@ -22,6 +22,11 @@ await supabaseRequest('qa_test_events', {
       device_name: deviceName,
       authenticated: false,
       account_slot_resolved: Boolean(accountNo),
+      account_status: process.env.QA_ACCOUNT_STATUS || 'unknown',
+      mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
+      google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
+      authentication_method: context.app_slug === 'cvradar' ? 'firebase_google' : 'supabase_email_password',
+      authentication_test_status: 'not_configured',
       test_stage: 'launch_smoke_only',
       api_level: Number(process.env.QA_API_LEVEL || 0) || null,
       workflow_run_id: context.workflow_run_id
