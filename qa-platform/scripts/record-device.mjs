@@ -25,9 +25,14 @@ await supabaseRequest('qa_test_events', {
       account_status: process.env.QA_ACCOUNT_STATUS || 'unknown',
       mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
       google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
-      supabase_auth_user_linked: context.app_slug === 'niyet' ? process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true' : null,
-      authentication_method: context.app_slug === 'cvradar' ? 'firebase_google' : 'supabase_email_password',
+      supabase_auth_user_linked: context.app_slug !== 'cvradar' ? process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true' : null,
+      authentication_provider: context.app_slug === 'cvradar' ? 'firebase' : 'supabase',
       authentication_test_status: 'not_configured',
+      authentication_methods_supported: context.app_slug === 'niyet'
+        ? ['email_password', 'google_oauth', 'phone_otp']
+        : context.app_slug === 'esik'
+          ? ['email_password', 'google_id_token', 'anonymous']
+          : ['google'],
       test_stage: 'launch_smoke_only',
       api_level: Number(process.env.QA_API_LEVEL || 0) || null,
       workflow_run_id: context.workflow_run_id
