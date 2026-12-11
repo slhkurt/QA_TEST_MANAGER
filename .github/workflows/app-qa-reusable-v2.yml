@@ -355,6 +355,9 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          QA_PACKAGE_ID: ${{ inputs.package_id }}
+          QA_DEVICE_NAME: ${{ matrix.device }}
+          QA_API_LEVEL: ${{ matrix.api }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -366,64 +369,7 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: false
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          script: |
-            set -eu
-            RESULTS_DIR="test-results"
-            mkdir -p "$RESULTS_DIR"
-            collect_diagnostics() {
-              adb devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
-              adb logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
-              adb logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
-              adb shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
-              adb shell dumpsys package "${{ inputs.package_id }}" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
-              adb shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
-            }
-            adb wait-for-device
-            BOOTED=""
-            for attempt in $(seq 1 90); do
-              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              if [ "$BOOTED" = "1" ]; then break; fi
-              sleep 2
-            done
-            if [ "$BOOTED" != "1" ]; then
-              collect_diagnostics
-              echo "::error::Emulator boot did not complete on ${{ matrix.device }} / API ${{ matrix.api }}"
-              exit 1
-            fi
-            if [ "${QA_ACCOUNT_SLOT_RESOLVED:-}" = "true" ]; then
-              echo "Account slot ${{ matrix.account_no }} resolved; authentication is not part of this smoke test."
-            fi
-            adb logcat -c || true
-            if ! adb install -r "$RESULTS_DIR/app-debug.apk"; then
-              collect_diagnostics
-              echo "::error::APK installation failed on ${{ matrix.device }}"
-              exit 1
-            fi
-            INSTALLED_PATH="$(adb shell pm path "${{ inputs.package_id }}" 2>/dev/null | tr -d '\r' || true)"
-            if [ -z "$INSTALLED_PATH" ]; then
-              collect_diagnostics
-              echo "::error::Package ${{ inputs.package_id }} is not installed"
-              exit 1
-            fi
-            if ! adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1; then
-              collect_diagnostics
-              echo "::error::Launcher start failed on ${{ matrix.device }}"
-              exit 1
-            fi
-            APP_PID=""
-            for attempt in $(seq 1 45); do
-              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" 2>/dev/null | tr -d '\r' || true)"
-              if [ -n "$APP_PID" ]; then break; fi
-              sleep 2
-            done
-            if [ -z "$APP_PID" ]; then
-              collect_diagnostics
-              echo "::error::App process did not remain alive after launch on ${{ matrix.device }} / API ${{ matrix.api }}"
-              exit 1
-            fi
-            adb shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1
-            adb shell dumpsys package "${{ inputs.package_id }}" > "$RESULTS_DIR/android-package.txt" 2>&1
-            printf 'PASS: %s / API %s / PID %s\n' "${{ matrix.device }}" "${{ matrix.api }}" "$APP_PID"
+          script: bash qa-platform-source/qa-platform/scripts/android-smoke.sh
       - name: Record device result in Supabase
         if: always() && github.event_name != 'pull_request' && needs.build.outputs.reporting_enabled == 'true'
         working-directory: qa-platform-source
