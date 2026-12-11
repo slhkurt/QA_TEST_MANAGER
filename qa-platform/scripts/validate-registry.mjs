@@ -25,6 +25,11 @@ for (const app of registry.apps) {
   if (slugs.has(app.slug)) throw new Error('Duplicate app slug: ' + app.slug);
   slugs.add(app.slug);
   if (!app.displayName || !app.repository || !app.appPath || !app.platform || !app.suite) throw new Error('Missing required app metadata: ' + app.slug);
+  if (!['supabase', 'firebase'].includes(app.authentication?.provider) ||
+      !Array.isArray(app.authentication?.methods) || app.authentication.methods.length === 0 ||
+      !app.authentication?.automatedSignInTest) {
+    throw new Error('Authentication provider, methods and test prerequisite must be declared: ' + app.slug);
+  }
   if (!app.authentication?.provider || !Array.isArray(app.authentication.methods) ||
       app.authentication.methods.length === 0 || !app.authentication.automatedSignInTest) {
     throw new Error('Authentication provider, methods and automated sign-in readiness are required: ' + app.slug);
