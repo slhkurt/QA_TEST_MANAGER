@@ -62,6 +62,7 @@ for (const run of runs) {
   const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
   const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
   const supabaseAuthUsersLinked = events.filter(event => event.details?.supabase_auth_user_linked === true).length;
+  const supabaseAuthLinkageApplicable = run.app_slug === 'niyet';
   const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
   const suite = suiteByKey.get(appSuiteKey(run.app_slug, run.suite_key));
   const expected = Number(suite?.config?.deviceCount || 12);
@@ -95,6 +96,7 @@ for (const run of runs) {
             account_slots_resolved: accountSlotsResolved,
             mailboxes_verified: mailboxesVerified,
             google_accounts_verified: googleAccountsVerified,
+            supabase_auth_user_linkage_applicable: supabaseAuthLinkageApplicable,
             supabase_auth_users_linked: supabaseAuthUsersLinked,
             authentication_tests_passed: authenticationTestsPassed
           },
