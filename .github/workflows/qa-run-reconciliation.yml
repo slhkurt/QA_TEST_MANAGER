@@ -12,7 +12,7 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: write
 
 concurrency:
   group: qa-run-reconciliation
@@ -38,6 +38,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_API_URL: ${{ github.api_url }}
         run: node qa-platform/scripts/reconcile-runs.mjs
+      - name: Ensure daily all-app QA run exists
+        if: github.event_name == 'schedule'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node qa-platform/scripts/ensure-daily-run.mjs
       - name: Explain skipped reconciliation
         if: env.QA_REPORTING_ENABLED != 'true'
         run: echo 'Supabase reconciliation skipped; add SUPABASE_SERVICE_ROLE_KEY to this repository.'
