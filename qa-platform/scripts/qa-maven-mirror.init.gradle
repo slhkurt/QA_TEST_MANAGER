@@ -1,6 +1,7 @@
 // Shared CI fallback for Maven Central rate limits.
-// Keep the standard Android and Gradle Plugin Portal repositories available; the mirror is additive.
-beforeSettings { settings ->
+// Configure repositories after settings have been evaluated so the mirror is
+// registered on Settings repositories, not accidentally on Project repositories.
+settingsEvaluated { settings ->
     settings.pluginManagement.repositories {
         google()
         gradlePluginPortal()
