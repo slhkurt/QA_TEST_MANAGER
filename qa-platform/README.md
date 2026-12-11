@@ -41,7 +41,7 @@ The control plane uses the existing Supabase project `cjtnmaeogjfnwyhwjprg`. The
 
 The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves the assigned account slot and reports mailbox/Google-account readiness, but it is not yet an authenticated end-to-end account journey. NİYET supports Supabase email/password, Google OAuth and phone OTP; EŞİK supports Supabase email/password, Google ID-token sign-in and anonymous sessions; CV Radar uses Firebase/Google sign-in. The smoke test records the app's provider and supported methods but does not claim that login was tested. No test password, mailbox verification, Google token or OAuth credential is currently available to CI, so authentication is deliberately reported as `not_configured` rather than falsely marked successful. The existence of an email record does not prove that the mailbox or Google account is verified, that an app account is registered, or that sign-in succeeded.
 
-No Gmail/Google passwords, OTPs, service keys or app user passwords are stored in this repository. The existing 12 email slots must be populated with real addresses before account-based registration/login tests can be implemented. The app-specific authentication flows also need to be verified separately.
+No Gmail/Google passwords, OTPs, service keys or app user passwords are stored in this repository. The 12 email slots already contain non-placeholder addresses, but each mailbox and Google account must be verified, and the corresponding app user/secure sign-in credential must be provisioned before authenticated journeys can be tested. The app-specific authentication flows also need to be verified separately.
 
 ## Run manually
 
