@@ -21,7 +21,7 @@ await supabaseRequest('qa_test_events', {
     details: {
       device_name: deviceName,
       authenticated: false,
-      account_slot_resolved: Boolean(accountNo),
+      account_slot_resolved: process.env.QA_ACCOUNT_SLOT_RESOLVED === 'true',
       account_status: process.env.QA_ACCOUNT_STATUS || 'unknown',
       mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
       google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
