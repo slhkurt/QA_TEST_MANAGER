@@ -10,11 +10,11 @@ This repository is the single source of truth for shared Android QA orchestratio
 | EŞİK | `slhkurt/ESIK` | `com.esik.app` | Gradle |
 | CV Radar | `slhkurt/CVRadar` | `com.aistudio.cvradar.k7m9xp` | Gradle |
 
-The app source repositories remain separate. This repository checks them out read-only during CI; it does not copy, move, or overwrite their application source.
+The app source repositories remain separate. This repository checks them out read-only during CI; it does not copy, move, or overwrite their application source. Push-triggered full matrix runs are limited to central registry and orchestrator/reusable-workflow changes; script-only edits are validated in the next scheduled or manually requested run to avoid queuing duplicate 36-device matrices.
 
 ## Real test email pool
 
-The 12 email records are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). The CI workflow resolves the assigned account slot at runtime and records only its account number; full email addresses are not written to test events or workflow logs. The current database check found 12 non-placeholder records, but 0 mailboxes and 0 Google accounts marked verified. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
+The 12 email records are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). CI now checks the exact app/account/profile mapping before each device run and records readiness states without exposing email addresses. The current database check found 12 non-placeholder records, all 12 account records still `pending`, 0 mailboxes verified and 0 Google accounts verified. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
 
 ## Workflows
 
@@ -39,7 +39,7 @@ The control plane uses the existing Supabase project `cjtnmaeogjfnwyhwjprg`. The
 
 ## Test boundary and account safety
 
-The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves an assigned account slot, but it is not yet an authenticated end-to-end account journey. The existence of an email record does not prove that the mailbox or Google account is verified, that an app account is registered, or that sign-in succeeded.
+The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves the assigned account slot and reports mailbox/Google-account readiness, but it is not yet an authenticated end-to-end account journey. NİYET and EŞİK use email/password sign-in; CV Radar uses Google/Firebase sign-in. No password or Google OAuth credential is currently available to CI, so authentication is deliberately reported as `not_configured` rather than falsely marked successful. The existence of an email record does not prove that the mailbox or Google account is verified, that an app account is registered, or that sign-in succeeded.
 
 No Gmail/Google passwords, OTPs, service keys or app user passwords are stored in this repository. The existing 12 email slots must be populated with real addresses before account-based registration/login tests can be implemented. The app-specific authentication flows also need to be verified separately.
 
