@@ -51,12 +51,13 @@ for (const run of runs) {
   }
 
   const events = await supabaseRequest(
-    `qa_test_events?select=status,profile_key&run_id=eq.${encodeURIComponent(run.run_id)}`
+    `qa_test_events?select=status,profile_key,details&run_id=eq.${encodeURIComponent(run.run_id)}`
   );
   const passedEvents = events.filter(event => event.status === 'passed');
   const passedProfiles = new Set(passedEvents.map(event => event.profile_key).filter(Boolean));
   const passed = passedProfiles.size;
   const failed = events.filter(event => event.status === 'failed').length;
+  const failedDevices = events.filter(event => event.status === 'failed').map(event => event.details?.device_name || event.profile_key || 'unknown');
   const suite = suiteByKey.get(appSuiteKey(run.app_slug, run.suite_key));
   const expected = Number(suite?.config?.deviceCount || 12);
   const status = githubRun.conclusion === 'success' && passed === expected && events.length === expected && failed === 0
@@ -82,6 +83,7 @@ for (const run of runs) {
           device_events_failed: failed,
           device_events_missing: Math.max(0, expected - passed),
           device_event_count: events.length,
+          failed_devices: failedDevices,
           authentication_verified: false,
           reconciliation_reason: status === 'passed'
             ? 'GitHub run completed successfully and all expected device events passed.'
