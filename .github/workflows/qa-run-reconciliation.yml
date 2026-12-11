@@ -7,7 +7,7 @@ on:
       - "qa-platform/scripts/reconcile-runs.mjs"
       - ".github/workflows/qa-run-reconciliation.yml"
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:
