@@ -9,18 +9,40 @@ API_LEVEL="${QA_API_LEVEL:-unknown}"
 
 mkdir -p "$RESULTS_DIR"
 
+run_with_timeout() {
+  local timeout_seconds="$1"
+  shift
+  python3 - "$timeout_seconds" "$@" <<'PY'
+import subprocess
+import sys
+
+timeout_seconds = float(sys.argv[1])
+command = sys.argv[2:]
+try:
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_seconds)
+    sys.stdout.write(result.stdout or "")
+    sys.exit(result.returncode)
+except subprocess.TimeoutExpired as error:
+    if error.stdout:
+        output = error.stdout if isinstance(error.stdout, str) else error.stdout.decode("utf-8", "replace")
+        sys.stdout.write(output)
+    print("Command timed out after {}s: {}".format(timeout_seconds, " ".join(command)), file=sys.stderr)
+    sys.exit(124)
+PY
+}
+
 collect_diagnostics() {
-  adb -s "$SERIAL" devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
-  adb -s "$SERIAL" logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
-  adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
-  adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
-  adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
-  adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
-  adb -s "$SERIAL" shell service check activity > "$RESULTS_DIR/android-activity-service.txt" 2>&1 || true
-  adb -s "$SERIAL" shell service check package > "$RESULTS_DIR/android-package-service.txt" 2>&1 || true
-  adb -s "$SERIAL" shell cat /proc/meminfo > "$RESULTS_DIR/android-meminfo.txt" 2>&1 || true
-  adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
-  adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
+  run_with_timeout 10 adb -s "$SERIAL" devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
+  run_with_timeout 20 adb -s "$SERIAL" logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
+  run_with_timeout 15 adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
+  run_with_timeout 15 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
+  run_with_timeout 15 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
+  run_with_timeout 10 adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
+  run_with_timeout 10 adb -s "$SERIAL" shell service check activity > "$RESULTS_DIR/android-activity-service.txt" 2>&1 || true
+  run_with_timeout 10 adb -s "$SERIAL" shell service check package > "$RESULTS_DIR/android-package-service.txt" 2>&1 || true
+  run_with_timeout 10 adb -s "$SERIAL" shell cat /proc/meminfo > "$RESULTS_DIR/android-meminfo.txt" 2>&1 || true
+  run_with_timeout 15 adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && run_with_timeout 15 adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
+  run_with_timeout 20 adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && run_with_timeout 15 adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
 }
 
 fail() {
