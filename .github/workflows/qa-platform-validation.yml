@@ -62,6 +62,10 @@ jobs:
           ! grep -Fq "Enable KVM group permissions" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "KVM.*installed and usable" qa-platform/scripts/check-emulator-host.sh
           grep -Fq "run_with_timeout" qa-platform/scripts/android-smoke.sh
+          grep -Fq "accountPoolAuthLinkage" qa-platform/registry.json
+          grep -Fq "supabase_auth_user_linkage_applicable" qa-platform/scripts/record-device.mjs
+          grep -Fq "allSmokePassed" qa-platform/scripts/build-email-report.mjs
+          grep -Fq "Send email report after every completed QA run" .github/workflows/qa-email-report.yml
           grep -Fq "actions: write" .github/workflows/qa-run-reconciliation.yml
           grep -Fq "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
           grep -Fq 'cron: "17,47 * * * *"' .github/workflows/qa-run-reconciliation.yml
