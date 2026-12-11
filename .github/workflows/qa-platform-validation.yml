@@ -56,4 +56,4 @@ jobs:
           grep -q "actions: write" .github/workflows/qa-run-reconciliation.yml
           grep -q "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
           grep -q "actions/upload-artifact@v4" .github/workflows/qa-email-report.yml
-          grep -q "45 4 \* \* \*" .github/workflows/qa-daily-schedule-watchdog.yml
+          grep -q "46 4 \* \* \*" .github/workflows/qa-daily-schedule-watchdog.yml
