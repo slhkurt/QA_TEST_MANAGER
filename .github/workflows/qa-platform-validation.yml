@@ -56,6 +56,7 @@ jobs:
           grep -Fq "pr_device_matrix_json" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "pre-emulator-launch-script" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "actions: read" .github/workflows/qa-run-reconciliation.yml
+          grep -Fq 'cron: "17,47 * * * *"' .github/workflows/qa-run-reconciliation.yml
           grep -Fq "createWorkflowDispatch" .github/workflows/qa-daily-schedule-watchdog.yml
           grep -Fq "actions: write" .github/workflows/qa-daily-schedule-watchdog.yml
           grep -Fq "actions/upload-artifact@v4" .github/workflows/qa-email-report.yml
