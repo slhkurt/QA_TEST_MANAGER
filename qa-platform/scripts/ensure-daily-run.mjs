@@ -9,7 +9,7 @@ if (!repository.includes('/') || !token) {
 
 const now = new Date();
 const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-const gateMinutes = 5 * 60 + 15; // 08:15 Türkiye time; allow the 07:30 schedule to start first.
+const gateMinutes = 5 * 60 + 15; // 08:15 Türkiye time; allow the 07:30 schedule and 07:46 watchdog to run first.
 if (utcMinutes < gateMinutes) {
   console.log('Daily-run backup check skipped before 08:15 Europe/Istanbul.');
   process.exit(0);
