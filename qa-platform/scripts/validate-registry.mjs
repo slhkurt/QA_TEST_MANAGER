@@ -7,6 +7,11 @@ if (registry.schemaVersion !== 1 || !Array.isArray(registry.apps) || !Array.isAr
   throw new Error('Unsupported QA registry schema.');
 }
 if (!registry.platform?.timezone) throw new Error('Platform timezone is required.');
+const testWindow = registry.platform.testWindow;
+if (!testWindow?.daily || !testWindow?.weekendsIncluded || testWindow?.continuous !== true ||
+    testWindow?.timezone !== registry.platform.timezone || testWindow?.endDate) {
+  throw new Error('QA schedule must be continuous, daily, include weekends and have no end date.');
+}
 const deviceKeys = new Set();
 for (const device of registry.deviceCatalog) {
   if (!device.profileKey || deviceKeys.has(device.profileKey)) throw new Error('Missing or duplicate device profile key.');
@@ -51,10 +56,16 @@ for (const app of registry.apps) {
     profileSet.add(profileKey);
   }
   const accountNos = new Set();
+  const assignedProfiles = new Set();
   for (const assignment of app.accountAssignments || []) {
     if (!Number.isInteger(assignment.accountNo) || assignment.accountNo < 1 || accountNos.has(assignment.accountNo)) throw new Error('Invalid or duplicate account assignment in ' + app.slug);
     if (!profileSet.has(assignment.profileKey)) throw new Error('Assignment uses an unregistered device profile in ' + app.slug);
+    if (assignedProfiles.has(assignment.profileKey)) throw new Error('Multiple accounts assigned to the same device profile in ' + app.slug);
+    assignedProfiles.add(assignment.profileKey);
     accountNos.add(assignment.accountNo);
+  }
+  if (app.platform === 'android' && (accountNos.size !== app.deviceProfiles.length || assignedProfiles.size !== app.deviceProfiles.length)) {
+    throw new Error('Every Android device profile must have exactly one account assignment in ' + app.slug);
   }
   if (app.schedule && (!app.schedule.cron || !app.schedule.timezone)) throw new Error('Schedule must define cron and timezone: ' + app.slug);
 }
