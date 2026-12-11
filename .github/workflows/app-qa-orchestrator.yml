@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: shared-app-qa-kvm-${{ github.ref }}
+  group: shared-app-qa-kvm2-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
