@@ -51,7 +51,7 @@ for (const run of runs) {
   }
 
   const events = await supabaseRequest(
-    `qa_test_events?select=status&run_id=eq.${encodeURIComponent(run.run_id)}`
+    `qa_test_events?select=status,profile_key&run_id=eq.${encodeURIComponent(run.run_id)}`
   );
   const passedEvents = events.filter(event => event.status === 'passed');
   const passedProfiles = new Set(passedEvents.map(event => event.profile_key).filter(Boolean));
