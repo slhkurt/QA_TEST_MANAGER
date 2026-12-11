@@ -49,6 +49,8 @@ jobs:
         run: |
           grep -Fq "beforeSettings" qa-platform/scripts/qa-maven-mirror.init.gradle
           grep -Fq "dependencyResolutionManagement" qa-platform/scripts/qa-maven-mirror.init.gradle
+          grep -Fq "gradlePluginPortal()" qa-platform/scripts/qa-maven-mirror.init.gradle
+          grep -Fq "google()" qa-platform/scripts/qa-maven-mirror.init.gradle
           grep -Fq "maven-central.storage-download.googleapis.com/maven2" qa-platform/scripts/qa-maven-mirror.init.gradle
       - name: Validate shared workflow integrations
         run: |
