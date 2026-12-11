@@ -10,7 +10,7 @@ if (!Number.isSafeInteger(workflowRunId) || workflowRunId < 1) {
 }
 
 const runs = await supabaseRequest(
-  `qa_test_runs?select=app_slug,status,summary,started_at,completed_at&workflow_run_id=eq.${workflowRunId}&order=app_slug.asc`
+  `qa_test_runs?select=run_id,app_slug,status,summary,started_at,completed_at&workflow_run_id=eq.${workflowRunId}&order=app_slug.asc`
 );
 if (!Array.isArray(runs) || runs.length === 0) {
   const conclusion = (process.env.QA_PARENT_CONCLUSION || 'unknown').toUpperCase();
@@ -33,6 +33,32 @@ if (!Array.isArray(runs) || runs.length === 0) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${subject}\n\nNo per-app Supabase run records were created.\n\n${workflowUrl}\n`);
   console.log(`Prepared no-record report for workflow run ${workflowRunId} (conclusion=${conclusion}).`);
   process.exit(0);
+}
+
+const parentConclusion = process.env.QA_PARENT_CONCLUSION || 'unknown';
+for (const run of runs) {
+  if (run.status === 'running') {
+    const summary = run.summary && typeof run.summary === 'object' ? run.summary : {};
+    const reason = `Parent GitHub workflow completed with conclusion=${parentConclusion} before this app run finalized; treated as incomplete.`;
+    await supabaseRequest(`qa_test_runs?run_id=eq.${encodeURIComponent(run.run_id)}`, {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: {
+        status: 'failed',
+        completed_at: new Date().toISOString(),
+        summary: {
+          ...summary,
+          reconciled: true,
+          stale_run: true,
+          github_conclusion: parentConclusion,
+          authentication_verified: false,
+          reconciliation_reason: reason
+        }
+      }
+    });
+    run.status = 'failed';
+    run.summary = { ...summary, stale_run: true, reconciliation_reason: reason };
+  }
 }
 
 const labels = { niyet: 'NİYET', esik: 'EŞİK', cvradar: 'CV Radar' };
