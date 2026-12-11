@@ -35,10 +35,12 @@ const scheduledRuns = await getRuns('schedule');
 const dispatchRuns = await getRuns('workflow_dispatch');
 const scheduledHealthy = scheduledRuns.some(run => run.status !== 'completed' || run.conclusion === 'success');
 // A user-initiated or watchdog dispatch is enough for today; avoid retry loops and duplicate full matrices in the shared QA queue. Keep the UTC-day guard stable.
-const allAppRunAlreadyStarted = [...dispatchRuns, ...pushRuns].some(run =>
-  String(run.display_title || '').toLowerCase().endsWith('all') &&
-  (run.status !== 'completed' || run.conclusion === 'success')
-);
+const allAppRunAlreadyStarted =
+  dispatchRuns.some(run => String(run.display_title || '').toLowerCase().endsWith('all')) ||
+  pushRuns.some(run =>
+    String(run.display_title || '').toLowerCase().endsWith('all') &&
+    (run.status !== 'completed' || run.conclusion === 'success')
+  );
 
 if (scheduledHealthy || allAppRunAlreadyStarted) {
   const reason = scheduledHealthy ? 'today’s scheduled run is active or successful' : 'a successful all-app push/manual/backup run already exists today';
