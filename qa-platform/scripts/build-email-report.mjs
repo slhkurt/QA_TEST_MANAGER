@@ -1,0 +1,65 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { supabaseRequest } from './supabase-rest.mjs';
+
+const workflowRunId = Number(process.env.QA_PARENT_RUN_ID || 0);
+const workflowUrl = process.env.QA_PARENT_RUN_URL || '';
+const repository = process.env.GITHUB_REPOSITORY || 'slhkurt/QA_TEST_MANAGER';
+const eventName = process.env.QA_PARENT_EVENT || 'unknown';
+if (!Number.isSafeInteger(workflowRunId) || workflowRunId < 1) {
+  throw new Error('QA_PARENT_RUN_ID must be a valid GitHub Actions run ID.');
+}
+
+const runs = await supabaseRequest(
+  `qa_test_runs?select=app_slug,status,summary,started_at,completed_at&workflow_run_id=eq.${workflowRunId}&order=app_slug.asc`
+);
+if (!Array.isArray(runs) || runs.length === 0) {
+  throw new Error(`No Supabase QA run records found for workflow run ${workflowRunId}.`);
+}
+
+const labels = { niyet: 'NİYET', esik: 'EŞİK', cvradar: 'CV Radar' };
+const allPassed = runs.length === 3 && runs.every(run => run.status === 'passed');
+const subject = `[QA ${allPassed ? 'PASS' : 'RESULT'}] Multi-App Test — ${workflowRunId}`;
+const rows = runs.map(run => {
+  const summary = run.summary && typeof run.summary === 'object' ? run.summary : {};
+  return {
+    app: labels[run.app_slug] || run.app_slug,
+    status: run.status || 'unknown',
+    build: summary.build_result || 'unknown',
+    device: summary.device_matrix_result || 'unknown',
+    passed: Number(summary.device_events_passed || 0),
+    failed: Number(summary.device_events_failed || 0),
+    missing: Number(summary.device_events_missing || 0),
+    expected: Number(summary.device_events_expected || 12),
+    auth: summary.authentication_verified === true ? 'verified' : 'not tested'
+  };
+});
+
+const textLines = [
+  'QA TEST REPORT',
+  `GitHub run: ${workflowRunId}`,
+  `Repository: ${repository}`,
+  `Trigger: ${eventName}`,
+  `Overall: ${allPassed ? 'PASSED' : 'REVIEW REQUIRED'}`,
+  '',
+  ...rows.flatMap(row => [
+    `${row.app}: ${row.status.toUpperCase()}`,
+    `  Build: ${row.build}; device matrix: ${row.device}`,
+    `  Devices: ${row.passed}/${row.expected} passed, ${row.failed} failed, ${row.missing} missing`,
+    `  Authentication: ${row.auth}`
+  ]),
+  '',
+  `GitHub Actions: ${workflowUrl}`,
+  'Note: launcher smoke tests do not verify authenticated sign-in.'
+];
+const esc = value => String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+const tableRows = rows.map(row => `<tr><td>${esc(row.app)}</td><td>${esc(row.status.toUpperCase())}</td><td>${esc(row.build)}</td><td>${esc(row.device)}</td><td>${row.passed}/${row.expected}</td><td>${row.failed}</td><td>${row.missing}</td><td>${esc(row.auth)}</td></tr>`).join('');
+const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId}<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${allPassed ? 'PASSED' : 'REVIEW REQUIRED'}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
+writeFileSync('qa-report.txt', textLines.join('\n') + '\n');
+writeFileSync('qa-report.html', html + '\n');
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `subject=${subject}\nreport_generated=true\n`);
+}
+if (process.env.GITHUB_STEP_SUMMARY) {
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${subject}\n\n${textLines.slice(0, 5).join('\n')}\n\n${workflowUrl}\n`);
+}
+console.log(`Prepared email report for ${runs.length} app(s); overall=${allPassed ? 'passed' : 'review-required'}.`);
