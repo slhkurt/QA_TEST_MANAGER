@@ -61,8 +61,12 @@ wait_for_android_services() {
   for attempt in $(seq 1 60); do
     activity_status="$(adb -s "$SERIAL" shell service check activity 2>/dev/null | tr -d '\r' || true)"
     package_status="$(adb -s "$SERIAL" shell service check package 2>/dev/null | tr -d '\r' || true)"
+    activity_probe="$(adb -s "$SERIAL" shell dumpsys activity activities 2>/dev/null || true)"
+    package_probe="$(adb -s "$SERIAL" shell pm list packages 2>/dev/null || true)"
     if printf '%s' "$activity_status" | grep -q 'found' &&
-       printf '%s' "$package_status" | grep -q 'found'; then
+       printf '%s' "$package_status" | grep -q 'found' &&
+       printf '%s' "$activity_probe" | grep -q 'ACTIVITY MANAGER ACTIVITIES' &&
+       printf '%s' "$package_probe" | grep -q '^package:'; then
       return 0
     fi
     sleep 3
