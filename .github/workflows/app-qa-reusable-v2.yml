@@ -233,23 +233,6 @@ jobs:
           gradle.write_text(text)
           print("Expo namespace aligned to " + namespace)
           PY
-      - name: Add resilient Maven Central mirror to generated Expo Android project
-        if: inputs.build_system == 'expo'
-        working-directory: app-source/${{ inputs.app_path }}
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
-          for name in ("android/settings.gradle", "android/build.gradle", "android/app/build.gradle"):
-              path = Path(name)
-              if not path.exists():
-                  continue
-              source = path.read_text()
-              if mirror not in source and "mavenCentral()" in source:
-                  source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
-                  path.write_text(source)
-                  print("Added Maven Central mirror to " + name)
-          PY
       - name: Prepare standard QA debug keystore
         if: inputs.build_system == 'gradle'
         working-directory: app-source/${{ inputs.app_path }}
