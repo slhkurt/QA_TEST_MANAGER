@@ -35,8 +35,8 @@ collect_diagnostics() {
   run_with_timeout 10 adb -s "$SERIAL" devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
   run_with_timeout 20 adb -s "$SERIAL" logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
   run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
-  run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
-  run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
+  run_with_timeout 15 run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
+  run_with_timeout 15 run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
   run_with_timeout 10 adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
   run_with_timeout 10 adb -s "$SERIAL" shell service check activity > "$RESULTS_DIR/android-activity-service.txt" 2>&1 || true
   run_with_timeout 10 adb -s "$SERIAL" shell service check package > "$RESULTS_DIR/android-package-service.txt" 2>&1 || true
@@ -97,13 +97,13 @@ if ! wait_for_android_services; then
   run_with_timeout 15 adb -s "$SERIAL" reboot >/dev/null 2>&1 || true
   DEVICE_STATE=""
   for attempt in $(seq 1 60); do
-    DEVICE_STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
+    DEVICE_STATE="$(run_with_timeout 5 adb -s "$SERIAL" get-state 2>/dev/null || true)"
     if [ "$DEVICE_STATE" = "device" ]; then break; fi
     sleep 2
   done
   BOOTED=""
   for attempt in $(seq 1 60); do
-    BOOTED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+    BOOTED="$(run_with_timeout 5 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
     if [ "$BOOTED" = "1" ]; then break; fi
     sleep 2
   done
