@@ -58,7 +58,7 @@ jobs:
           grep -Fq "Set up Python for bounded ADB commands" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "runs-on: macos-15-intel" .github/workflows/app-qa-reusable-v2.yml
           ! grep -Fq "Enable KVM group permissions" .github/workflows/app-qa-reusable-v2.yml
-          grep -Fq "Hypervisor.framework" qa-platform/scripts/check-emulator-host.sh
+          grep -Fq "Hypervisor.Framework" qa-platform/scripts/check-emulator-host.sh
           grep -Fq "run_with_timeout" qa-platform/scripts/android-smoke.sh
           grep -Fq "actions: write" .github/workflows/qa-run-reconciliation.yml
           grep -Fq "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
