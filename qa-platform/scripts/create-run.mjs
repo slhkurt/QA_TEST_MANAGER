@@ -24,11 +24,13 @@ const commitSha = process.env.GITHUB_SHA || null;
 const startedAt = new Date().toISOString();
 let runId;
 if (workflowRunId) {
-  const existing = await supabaseRequest(
+  const candidates = await supabaseRequest(
     `qa_test_runs?select=run_id,summary&workflow_run_id=eq.${workflowRunId}&app_slug=eq.${encodeURIComponent(appSlug)}&suite_key=eq.${encodeURIComponent(suiteKey)}`
   );
-  if (!Array.isArray(existing) || existing.length > 1) {
-    throw new Error(`Expected at most one existing QA run for workflow ${workflowRunId} / ${appSlug} / ${suiteKey}.`);
+  if (!Array.isArray(candidates)) throw new Error('Could not inspect prior QA runs for idempotent registration.');
+  const existing = candidates.filter(run => run.summary?.workflow_repository_full_name === workflowRepository);
+  if (existing.length > 1) {
+    throw new Error(`Expected at most one existing QA run for ${workflowRepository} workflow ${workflowRunId} / ${appSlug} / ${suiteKey}.`);
   }
   if (existing.length === 1) {
     runId = existing[0].run_id;
