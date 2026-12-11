@@ -29,10 +29,13 @@ for (const run of runs) {
     continue;
   }
 
-  const response = await fetch(
-    `${apiBase}/repos/${workflowRepository}/actions/runs/${run.workflow_run_id}`,
-    { headers }
-  );
+  const targetRepository = run.summary?.workflow_repository_full_name || app.repository_full_name || workflowRepository;
+  const runUrl = `${apiBase}/repos/${targetRepository}/actions/runs/${run.workflow_run_id}`;
+  let response = await fetch(runUrl, { headers });
+  if (response.status === 404 || response.status === 403) {
+    // App repositories are public; the central repository token may not be scoped to them.
+    response = await fetch(runUrl, { headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  }
   if (response.status === 404 || response.status === 403) {
     console.log(`Skipped ${run.app_slug}/${run.workflow_run_id}: GitHub run is not readable (HTTP ${response.status}).`);
     skipped++;
