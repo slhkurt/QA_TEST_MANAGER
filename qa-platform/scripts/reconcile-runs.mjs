@@ -58,6 +58,10 @@ for (const run of runs) {
   const passed = passedProfiles.size;
   const failed = events.filter(event => event.status === 'failed').length;
   const failedDevices = events.filter(event => event.status === 'failed').map(event => event.details?.device_name || event.profile_key || 'unknown');
+  const accountSlotsResolved = events.filter(event => event.details?.account_slot_resolved === true).length;
+  const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
+  const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
+  const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
   const suite = suiteByKey.get(appSuiteKey(run.app_slug, run.suite_key));
   const expected = Number(suite?.config?.deviceCount || 12);
   const status = githubRun.conclusion === 'success' && passed === expected && events.length === expected && failed === 0
@@ -84,7 +88,14 @@ for (const run of runs) {
           device_events_missing: Math.max(0, expected - passed),
           device_event_count: events.length,
           failed_devices: failedDevices,
-          authentication_verified: false,
+          authentication_verified: authenticationTestsPassed === expected,
+          authentication_tested: authenticationTestsPassed,
+          account_readiness: {
+            account_slots_resolved: accountSlotsResolved,
+            mailboxes_verified: mailboxesVerified,
+            google_accounts_verified: googleAccountsVerified,
+            authentication_tests_passed: authenticationTestsPassed
+          },
           reconciliation_reason: status === 'passed'
             ? 'GitHub run completed successfully and all expected device events passed.'
             : 'GitHub run completed without a complete passing device matrix.'
