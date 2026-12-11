@@ -1,0 +1,63 @@
+name: QA Email Report
+
+on:
+  workflow_run:
+    workflows:
+      - Multi-App QA Orchestrator
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-and-send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+      QA_EMAIL_ENABLED: ${{ secrets.QA_REPORT_GMAIL_USER != '' && secrets.QA_REPORT_GMAIL_APP_PASSWORD != '' && secrets.QA_REPORT_RECIPIENT != '' }}
+    steps:
+      - name: Checkout QA control plane
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build consolidated QA email report
+        id: prepare
+        if: env.QA_REPORTING_ENABLED == 'true'
+        env:
+          SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_PARENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          QA_PARENT_RUN_URL: ${{ github.event.workflow_run.html_url }}
+          QA_PARENT_EVENT: ${{ github.event.workflow_run.event }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node qa-platform/scripts/build-email-report.mjs
+      - name: Send email report for scheduled or manually requested runs
+        if: env.QA_EMAIL_ENABLED == 'true' && steps.prepare.outputs.report_generated == 'true' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')
+        uses: dawidd6/action-send-mail@v24
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.QA_REPORT_GMAIL_USER }}
+          password: ${{ secrets.QA_REPORT_GMAIL_APP_PASSWORD }}
+          subject: ${{ steps.prepare.outputs.subject }}
+          to: ${{ secrets.QA_REPORT_RECIPIENT }}
+          from: QA Automation <${{ secrets.QA_REPORT_GMAIL_USER }}>
+          body: file://qa-report.txt
+          html_body: file://qa-report.html
+      - name: Explain email setup requirement
+        if: env.QA_EMAIL_ENABLED != 'true'
+        run: |
+          echo "Email report is prepared only when Supabase reporting is enabled." >> "$GITHUB_STEP_SUMMARY"
+          echo "Add QA_REPORT_GMAIL_USER, QA_REPORT_GMAIL_APP_PASSWORD and QA_REPORT_RECIPIENT to repository Actions secrets to enable delivery." >> "$GITHUB_STEP_SUMMARY"
+      - name: Explain missing Supabase reporting
+        if: env.QA_REPORTING_ENABLED != 'true'
+        run: echo "Email report skipped because SUPABASE_SERVICE_ROLE_KEY is missing." >> "$GITHUB_STEP_SUMMARY"
