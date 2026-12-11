@@ -37,6 +37,9 @@ For **app-source push workflows** that call the reusable workflow from their own
 - NİYET / `slhkurt/NIYET_V1`: `SUPABASE_SERVICE_ROLE_KEY` (currently working).
 - EŞİK / `slhkurt/ESIK`: `QA_SUPABASE_SERVICE_ROLE_KEY` (currently missing; recent app-push run skipped Supabase sync/reporting).
 - CV Radar / `slhkurt/CVRadar`: `SUPABASE_SERVICE_ROLE_KEY` (currently missing; recent app-push run skipped Supabase sync/reporting).
+- CV Radar / slhkurt/CVRadar: QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64 (needed to inject and validate the real Firebase Android/Google OAuth config for app-push tests; the central daily run also needs this secret in QA_TEST_MANAGER).
+
+Without the Firebase config secret, the QA build uses an empty QA-only Google client resource fallback. The APK can build, but Google/Firebase sign-in is not testable and must remain not_configured.
 
 The central daily all-app workflow uses the key in this repository, so its Supabase reporting is independent of those app-repository secrets.
 
