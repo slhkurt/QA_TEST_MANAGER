@@ -68,6 +68,8 @@ jobs:
           grep -Fq "Send email report after every completed QA run" .github/workflows/qa-email-report.yml
           grep -Fq "existingEvents" qa-platform/scripts/record-device.mjs
           grep -Fq "workflow_run_attempt" qa-platform/scripts/create-run.mjs
+          grep -Fq "candidates.filter" qa-platform/scripts/create-run.mjs
+          grep -Fq "candidateRuns.filter" qa-platform/scripts/build-email-report.mjs
           grep -Fq "workflowRunAttempt" qa-platform/scripts/build-email-report.mjs
           grep -Fq "actions: write" .github/workflows/qa-run-reconciliation.yml
           grep -Fq "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
