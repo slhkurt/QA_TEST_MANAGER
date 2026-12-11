@@ -17,7 +17,7 @@ if (expectedProfile && assignments[0].profile_key !== expectedProfile) {
   throw new Error(`Account assignment profile mismatch for ${appSlug} / ${accountNo}: expected ${expectedProfile}, received ${assignments[0].profile_key || 'empty'}.`);
 }
 const accounts = await supabaseRequest(
-  `app_account_pool?select=account_no,email,email_provider,is_placeholder,status,mailbox_status,google_account_status&account_no=eq.${accountNo}`
+  `app_account_pool?select=account_no,email,email_provider,is_placeholder,status,mailbox_status,google_account_status,supabase_auth_user_id&account_no=eq.${accountNo}`
 );
 if (!Array.isArray(accounts) || accounts.length !== 1) {
   throw new Error(`Account pool entry ${accountNo} was not found.`);
@@ -31,7 +31,8 @@ if (process.env.GITHUB_ENV) {
     'QA_ACCOUNT_SLOT_RESOLVED=true',
     `QA_ACCOUNT_STATUS=${account.status || 'unknown'}`,
     `QA_MAILBOX_STATUS=${account.mailbox_status || 'unknown'}`,
-    `QA_GOOGLE_ACCOUNT_STATUS=${account.google_account_status || 'unknown'}`
+    `QA_GOOGLE_ACCOUNT_STATUS=${account.google_account_status || 'unknown'}`,
+    `QA_SUPABASE_AUTH_USER_LINKED=${account.supabase_auth_user_id ? 'true' : 'false'}`
   ].join('\n') + '\n');
 }
 if (process.env.GITHUB_OUTPUT) {
