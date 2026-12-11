@@ -75,7 +75,7 @@ if [ "$DEVICE_STATE" != "device" ]; then
 fi
 
 BOOTED=""
-for attempt in $(seq 1 15); do
+for attempt in $(seq 1 30); do
   BOOTED="$(run_with_timeout 5 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
   if [ "$BOOTED" = "1" ]; then
     break
@@ -147,7 +147,7 @@ if ! run_with_timeout 60 adb -s "$SERIAL" shell monkey -p "$PACKAGE_ID" -c andro
 fi
 
 APP_PID=""
-for attempt in $(seq 1 30); do
+for attempt in $(seq 1 15); do
   APP_PID="$(run_with_timeout 10 adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
   if [ -n "$APP_PID" ]; then
     break
