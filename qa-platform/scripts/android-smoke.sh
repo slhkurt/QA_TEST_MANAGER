@@ -72,7 +72,7 @@ wait_for_android_services() {
 
 if ! wait_for_android_services; then
   echo "Android boot property completed, but core system services are not ready; rebooting emulator once."
-  adb reboot >/dev/null 2>&1 || true
+  adb -s "$SERIAL" reboot >/dev/null 2>&1 || true
   DEVICE_STATE=""
   for attempt in $(seq 1 60); do
     DEVICE_STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
