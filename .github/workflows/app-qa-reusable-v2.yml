@@ -337,6 +337,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          QA_WORKSPACE: ${{ github.workspace }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -348,7 +349,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
             set -eu
-            RESULTS_DIR="${GITHUB_WORKSPACE}/test-results"
+            RESULTS_DIR="${QA_WORKSPACE}/test-results"
             mkdir -p "$RESULTS_DIR"
             collect_diagnostics() {
               adb devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
