@@ -24,6 +24,7 @@ try:
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        errors='replace',
         timeout=timeout_seconds
     )
     sys.stdout.write(result.stdout or "")
