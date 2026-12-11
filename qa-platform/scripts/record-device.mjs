@@ -25,7 +25,7 @@ await supabaseRequest('qa_test_events', {
       account_status: process.env.QA_ACCOUNT_STATUS || 'unknown',
       mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
       google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
-      supabase_auth_user_linked: process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true',
+      supabase_auth_user_linked: context.app_slug === 'niyet' ? process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true' : null,
       authentication_method: context.app_slug === 'cvradar' ? 'firebase_google' : 'supabase_email_password',
       authentication_test_status: 'not_configured',
       test_stage: 'launch_smoke_only',
