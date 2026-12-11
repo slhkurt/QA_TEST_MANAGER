@@ -10,7 +10,7 @@ if (!appConfig?.authentication?.provider || !Array.isArray(appConfig.authenticat
   throw new Error(`Authentication metadata is missing for ${context.app_slug} in the central QA registry.`);
 }
 const status = process.env.QA_DEVICE_STATUS === 'success' ? 'passed' : 'failed';
-const supabaseAuthLinkageApplicable = appConfig.authentication.provider === 'supabase';
+const supabaseAuthLinkageApplicable = appConfig.authentication.accountPoolAuthLinkage === true;
 const profileKey = process.env.QA_PROFILE_KEY;
 const accountNo = Number(process.env.QA_ACCOUNT_NO || 0) || null;
 const deviceName = process.env.QA_DEVICE_NAME || profileKey || 'unknown-device';
