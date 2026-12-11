@@ -29,6 +29,7 @@ const rows = runs.map(run => {
     passed: Number(summary.device_events_passed || 0),
     failed: Number(summary.device_events_failed || 0),
     missing: Number(summary.device_events_missing || 0),
+    failedDevices: Array.isArray(summary.failed_devices) ? summary.failed_devices : [],
     expected: Number(summary.device_events_expected || 12),
     auth: summary.authentication_verified === true ? 'verified' : 'not tested'
   };
@@ -45,6 +46,7 @@ const textLines = [
     `${row.app}: ${row.status.toUpperCase()}`,
     `  Build: ${row.build}; device matrix: ${row.device}`,
     `  Devices: ${row.passed}/${row.expected} passed, ${row.failed} failed, ${row.missing} missing`,
+    `  Failed devices: ${row.failedDevices.length ? row.failedDevices.join(', ') : 'none recorded'}`,
     `  Authentication: ${row.auth}`
   ]),
   '',
@@ -52,8 +54,8 @@ const textLines = [
   'Note: launcher smoke tests do not verify authenticated sign-in.'
 ];
 const esc = value => String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
-const tableRows = rows.map(row => `<tr><td>${esc(row.app)}</td><td>${esc(row.status.toUpperCase())}</td><td>${esc(row.build)}</td><td>${esc(row.device)}</td><td>${row.passed}/${row.expected}</td><td>${row.failed}</td><td>${row.missing}</td><td>${esc(row.auth)}</td></tr>`).join('');
-const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId}<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${allPassed ? 'PASSED' : 'REVIEW REQUIRED'}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
+const tableRows = rows.map(row => `<tr><td>${esc(row.app)}</td><td>${esc(row.status.toUpperCase())}</td><td>${esc(row.build)}</td><td>${esc(row.device)}</td><td>${row.passed}/${row.expected}</td><td>${row.failed}</td><td>${row.missing}</td><td>${esc(row.failedDevices.join(', ') || 'none recorded')}</td><td>${esc(row.auth)}</td></tr>`).join('');
+const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId}<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${allPassed ? 'PASSED' : 'REVIEW REQUIRED'}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Failed device names</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
 writeFileSync('qa-report.txt', textLines.join('\n') + '\n');
 writeFileSync('qa-report.html', html + '\n');
 if (process.env.GITHUB_OUTPUT) {
