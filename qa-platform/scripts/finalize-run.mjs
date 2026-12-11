@@ -18,6 +18,10 @@ const passedProfiles = new Set(passedEvents.map(event => event.profile_key).filt
 const passed = passedProfiles.size;
 const failedDevices = events.filter(event => event.status === 'failed').map(event => event.details?.device_name || event.profile_key || 'unknown');
 const passedDevices = passedEvents.map(event => event.details?.device_name || event.profile_key || 'unknown');
+const accountSlotsResolved = events.filter(event => event.details?.account_slot_resolved === true).length;
+const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
+const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
+const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
 const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
   failed === 0 && passed === expected && events.length === expected ? 'passed' : 'failed';
@@ -31,7 +35,14 @@ const summary = {
   device_event_count: events.length,
   passed_devices: passedDevices,
   failed_devices: failedDevices,
-  authentication_verified: false,
+  authentication_verified: authenticationTestsPassed === expected,
+  authentication_tested: authenticationTestsPassed,
+  account_readiness: {
+    account_slots_resolved: accountSlotsResolved,
+    mailboxes_verified: mailboxesVerified,
+    google_accounts_verified: googleAccountsVerified,
+    authentication_tests_passed: authenticationTestsPassed
+  },
   reconciliation_reason: status === 'passed'
     ? 'Build and all expected Android launcher smoke tests passed.'
     : 'Build or device matrix failed, or complete expected device coverage was not recorded.'
@@ -50,7 +61,11 @@ const report = [
   `- Failed events: ${failed}`,
   `- Missing devices: ${missing}`,
   `- Failed device names: ${failedDevices.length ? failedDevices.join(', ') : 'none'}`,
-  '- Account authentication: **not tested** (launcher smoke test only)'
+  `- Account slots resolved: ${accountSlotsResolved}/${expected}`,
+  `- Verified mailboxes: ${mailboxesVerified}/${expected}`,
+  `- Verified Google accounts: ${googleAccountsVerified}/${expected}`,
+  `- Authentication tests passed: ${authenticationTestsPassed}/${expected}`,
+  '- Account authentication: **not tested** unless explicitly verified by a separate auth test'
 ].join('\n');
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + '\n');
 console.log(report);
