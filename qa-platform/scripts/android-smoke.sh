@@ -16,6 +16,9 @@ collect_diagnostics() {
   adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
   adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
   adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
+  adb -s "$SERIAL" shell service check activity > "$RESULTS_DIR/android-activity-service.txt" 2>&1 || true
+  adb -s "$SERIAL" shell service check package > "$RESULTS_DIR/android-package-service.txt" 2>&1 || true
+  adb -s "$SERIAL" shell cat /proc/meminfo > "$RESULTS_DIR/android-meminfo.txt" 2>&1 || true
   adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
   adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
 }
@@ -51,6 +54,40 @@ for attempt in $(seq 1 30); do
 done
 if [ "$BOOTED" != "1" ]; then
   fail "Android boot did not complete on $DEVICE_NAME / API $API_LEVEL"
+fi
+
+wait_for_android_services() {
+  local attempt activity_status package_status
+  for attempt in $(seq 1 60); do
+    activity_status="$(adb -s "$SERIAL" shell service check activity 2>/dev/null | tr -d '\\r' || true)"
+    package_status="$(adb -s "$SERIAL" shell service check package 2>/dev/null | tr -d '\\r' || true)"
+    if printf '%s' "$activity_status" | grep -q 'found' &&
+       printf '%s' "$package_status" | grep -q 'found'; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+if ! wait_for_android_services; then
+  echo "Android boot property completed, but core system services are not ready; rebooting emulator once."
+  adb reboot >/dev/null 2>&1 || true
+  DEVICE_STATE=""
+  for attempt in $(seq 1 60); do
+    DEVICE_STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
+    if [ "$DEVICE_STATE" = "device" ]; then break; fi
+    sleep 2
+  done
+  BOOTED=""
+  for attempt in $(seq 1 60); do
+    BOOTED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+    if [ "$BOOTED" = "1" ]; then break; fi
+    sleep 2
+  done
+  if [ "$DEVICE_STATE" != "device" ] || [ "$BOOTED" != "1" ] || ! wait_for_android_services; then
+    fail "Android core services (ActivityManager/PackageManager) remained unavailable after one emulator reboot on $DEVICE_NAME / API $API_LEVEL"
+  fi
 fi
 
 if [ ! -s "$RESULTS_DIR/app-debug.apk" ]; then
