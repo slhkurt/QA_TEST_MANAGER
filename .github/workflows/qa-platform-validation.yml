@@ -55,6 +55,9 @@ jobs:
           grep -Fq "QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "pr_device_matrix_json" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "pre-emulator-launch-script" .github/workflows/app-qa-reusable-v2.yml
+          grep -Fq "Enable KVM group permissions" .github/workflows/app-qa-reusable-v2.yml
+          grep -Fq "runs-on: ubuntu-latest" .github/workflows/app-qa-reusable-v2.yml
+          grep -Fq "KVM.*installed and usable" qa-platform/scripts/check-emulator-host.sh
           grep -Fq "actions: write" .github/workflows/qa-run-reconciliation.yml
           grep -Fq "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
           grep -Fq 'cron: "17,47 * * * *"' .github/workflows/qa-run-reconciliation.yml
