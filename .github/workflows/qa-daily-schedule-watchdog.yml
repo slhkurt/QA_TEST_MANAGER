@@ -30,14 +30,14 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 workflow_id: "app-qa-orchestrator.yml",
-                event: "push",
+                event: "workflow_dispatch",
                 per_page: 100
-              })
+              }),
               github.paginate(github.rest.actions.listWorkflowRuns, {
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 workflow_id: "app-qa-orchestrator.yml",
-                event: "workflow_dispatch",
+                event: "push",
                 per_page: 100
               })
             ]);
