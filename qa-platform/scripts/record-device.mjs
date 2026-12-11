@@ -4,6 +4,11 @@ import { supabaseRequest } from './supabase-rest.mjs';
 
 const contextPath = resolve(process.env.GITHUB_WORKSPACE || process.cwd(), 'test-results/run-context.json');
 const context = JSON.parse(readFileSync(contextPath, 'utf8'));
+const registry = JSON.parse(readFileSync(resolve(process.cwd(), 'qa-platform/registry.json'), 'utf8'));
+const appConfig = registry.apps.find(app => app.slug === context.app_slug);
+if (!appConfig?.authentication?.provider || !Array.isArray(appConfig.authentication.methods)) {
+  throw new Error(`Authentication metadata is missing for ${context.app_slug} in the central QA registry.`);
+}
 const status = process.env.QA_DEVICE_STATUS === 'success' ? 'passed' : 'failed';
 const profileKey = process.env.QA_PROFILE_KEY;
 const accountNo = Number(process.env.QA_ACCOUNT_NO || 0) || null;
@@ -26,13 +31,9 @@ await supabaseRequest('qa_test_events', {
       mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
       google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
       supabase_auth_user_linked: context.app_slug !== 'cvradar' ? process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true' : null,
-      authentication_provider: context.app_slug === 'cvradar' ? 'firebase' : 'supabase',
+      authentication_provider: appConfig.authentication.provider,
       authentication_test_status: 'not_configured',
-      authentication_methods_supported: context.app_slug === 'niyet'
-        ? ['email_password', 'google_oauth', 'phone_otp']
-        : context.app_slug === 'esik'
-          ? ['email_password', 'google_id_token', 'anonymous']
-          : ['google'],
+      authentication_methods_supported: appConfig.authentication.methods,
       test_stage: 'launch_smoke_only',
       api_level: Number(process.env.QA_API_LEVEL || 0) || null,
       workflow_run_id: context.workflow_run_id
