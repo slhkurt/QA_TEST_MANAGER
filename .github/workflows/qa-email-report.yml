@@ -51,8 +51,8 @@ jobs:
             qa-report.html
           if-no-files-found: error
           retention-days: 30
-      - name: Send email report for scheduled or manually requested runs
-        if: env.QA_EMAIL_ENABLED == 'true' && steps.prepare.outputs.report_generated == 'true' && (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+      - name: Send email report after every completed QA run
+        if: env.QA_EMAIL_ENABLED == 'true' && steps.prepare.outputs.report_generated == 'true' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
         uses: dawidd6/action-send-mail@v24
         with:
           server_address: smtp.gmail.com
