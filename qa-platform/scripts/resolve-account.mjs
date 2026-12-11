@@ -7,13 +7,17 @@ if (!appSlug || !Number.isInteger(accountNo) || accountNo < 1 || accountNo > 12)
   throw new Error('QA_APP_SLUG and a valid QA_ACCOUNT_NO (1-12) are required.');
 }
 const assignments = await supabaseRequest(
-  `app_account_assignments?select=account_no,app_slug,enabled&app_slug=eq.${encodeURIComponent(appSlug)}&account_no=eq.${accountNo}&enabled=eq.true`
+  `app_account_assignments?select=account_no,app_slug,profile_key,enabled&app_slug=eq.${encodeURIComponent(appSlug)}&account_no=eq.${accountNo}&enabled=eq.true`
 );
 if (!Array.isArray(assignments) || assignments.length !== 1) {
   throw new Error(`No unique enabled account assignment found for ${appSlug} / ${accountNo}.`);
 }
+const expectedProfile = process.env.QA_PROFILE_KEY || '';
+if (expectedProfile && assignments[0].profile_key !== expectedProfile) {
+  throw new Error(`Account assignment profile mismatch for ${appSlug} / ${accountNo}: expected ${expectedProfile}, received ${assignments[0].profile_key || 'empty'}.`);
+}
 const accounts = await supabaseRequest(
-  `app_account_pool?select=account_no,email,email_provider,is_placeholder,status&account_no=eq.${accountNo}`
+  `app_account_pool?select=account_no,email,email_provider,is_placeholder,status,mailbox_status,google_account_status&account_no=eq.${accountNo}`
 );
 if (!Array.isArray(accounts) || accounts.length !== 1) {
   throw new Error(`Account pool entry ${accountNo} was not found.`);
