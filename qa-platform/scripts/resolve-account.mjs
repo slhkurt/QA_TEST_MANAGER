@@ -40,7 +40,4 @@ if (process.env.GITHUB_ENV) {
     `QA_SUPABASE_AUTH_USER_LINKED=${supabaseAuthLinkageApplicable && account.supabase_auth_user_id ? 'true' : 'false'}`
   ].join('\n') + '\n');
 }
-if (process.env.GITHUB_OUTPUT) {
-  appendFileSync(process.env.GITHUB_OUTPUT, `email_ready=true\n`);
-}
 console.log(`Resolved account slot for ${appSlug} / ${accountNo}; account=${account.status || 'unknown'}, mailbox=${account.mailbox_status || 'unknown'}, Google=${account.google_account_status || 'unknown'}, Supabase user linked=${supabaseAuthLinkageApplicable ? Boolean(account.supabase_auth_user_id) : 'N/A'}. Email address masked.`);
