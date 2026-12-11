@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: shared-app-qa-kvm3-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   niyet:
