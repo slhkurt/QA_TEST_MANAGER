@@ -9,13 +9,12 @@
     "timezone": "Europe/Istanbul",
     "testWindow": {
       "startDate": "2026-12-10",
-      "endDate": "2026-12-23",
-      "durationDays": 14,
       "runTime": "07:30",
       "timezone": "Europe/Istanbul",
       "daily": true,
       "weekendsIncluded": true,
-      "mode": "automated_android_qa"
+      "continuous": true,
+      "mode": "continuous_automated_android_qa"
     }
   },
   "deviceCatalog": [
