@@ -34,9 +34,9 @@ PY
 collect_diagnostics() {
   run_with_timeout 10 adb -s "$SERIAL" devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
   run_with_timeout 20 adb -s "$SERIAL" logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
-  run_with_timeout 15 adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
-  run_with_timeout 15 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
-  run_with_timeout 15 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
+  run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
+  run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
+  run_with_timeout 15 run_with_timeout 15 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
   run_with_timeout 10 adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
   run_with_timeout 10 adb -s "$SERIAL" shell service check activity > "$RESULTS_DIR/android-activity-service.txt" 2>&1 || true
   run_with_timeout 10 adb -s "$SERIAL" shell service check package > "$RESULTS_DIR/android-package-service.txt" 2>&1 || true
@@ -53,10 +53,10 @@ fail() {
   exit 1
 }
 
-adb -s "$SERIAL" reconnect offline >/dev/null 2>&1 || true
+run_with_timeout 10 adb -s "$SERIAL" reconnect offline >/dev/null 2>&1 || true
 DEVICE_STATE=""
 for attempt in $(seq 1 60); do
-  DEVICE_STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
+  DEVICE_STATE="$(run_with_timeout 5 adb -s "$SERIAL" get-state 2>/dev/null || true)"
   if [ "$DEVICE_STATE" = "device" ]; then
     break
   fi
@@ -68,7 +68,7 @@ fi
 
 BOOTED=""
 for attempt in $(seq 1 30); do
-  BOOTED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  BOOTED="$(run_with_timeout 5 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
   if [ "$BOOTED" = "1" ]; then
     break
   fi
@@ -79,26 +79,22 @@ if [ "$BOOTED" != "1" ]; then
 fi
 
 wait_for_android_services() {
-  local attempt activity_status package_status
-  for attempt in $(seq 1 60); do
-    activity_status="$(adb -s "$SERIAL" shell service check activity 2>/dev/null | tr -d '\r' || true)"
-    package_status="$(adb -s "$SERIAL" shell service check package 2>/dev/null | tr -d '\r' || true)"
-    activity_probe="$(adb -s "$SERIAL" shell dumpsys activity activities 2>/dev/null || true)"
-    package_probe="$(adb -s "$SERIAL" shell pm list packages 2>/dev/null || true)"
-    if printf '%s' "$activity_status" | grep -q 'found' &&
-       printf '%s' "$package_status" | grep -q 'found' &&
-       printf '%s' "$activity_probe" | grep -q 'ACTIVITY MANAGER ACTIVITIES' &&
-       printf '%s' "$package_probe" | grep -q '^package:'; then
+  local attempt probe
+  for attempt in $(seq 1 20); do
+    probe="$(run_with_timeout 10 adb -s "$SERIAL" shell 'service check activity; service check package; dumpsys activity activities; pm list packages' 2>/dev/null || true)"
+    if printf '%s' "$probe" | grep -q 'Service activity: found' &&
+       printf '%s' "$probe" | grep -q 'Service package: found' &&
+       printf '%s' "$probe" | grep -q 'ACTIVITY MANAGER ACTIVITIES' &&
+       printf '%s' "$probe" | grep -q '^package:'; then
       return 0
     fi
-    sleep 3
+    sleep 2
   done
   return 1
 }
-
 if ! wait_for_android_services; then
   echo "Android boot property completed, but core system services are not ready; rebooting emulator once."
-  adb -s "$SERIAL" reboot >/dev/null 2>&1 || true
+  run_with_timeout 15 adb -s "$SERIAL" reboot >/dev/null 2>&1 || true
   DEVICE_STATE=""
   for attempt in $(seq 1 60); do
     DEVICE_STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
@@ -120,23 +116,26 @@ if [ ! -s "$RESULTS_DIR/app-debug.apk" ]; then
   fail "Built APK is missing from $RESULTS_DIR"
 fi
 
-adb -s "$SERIAL" logcat -c >/dev/null 2>&1 || true
-if ! adb -s "$SERIAL" install -r "$RESULTS_DIR/app-debug.apk"; then
-  fail "APK installation failed on $DEVICE_NAME"
+run_with_timeout 10 adb -s "$SERIAL" logcat -c >/dev/null 2>&1 || true
+if ! run_with_timeout 180 adb -s "$SERIAL" install -r "$RESULTS_DIR/app-debug.apk"; then
+  echo "APK install failed or timed out; checking Android services and retrying once."
+  if ! wait_for_android_services || ! run_with_timeout 180 adb -s "$SERIAL" install -r "$RESULTS_DIR/app-debug.apk"; then
+    fail "APK installation failed or timed out on $DEVICE_NAME"
+  fi
 fi
 
-INSTALLED_PATH="$(adb -s "$SERIAL" shell pm path "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
+INSTALLED_PATH="$(run_with_timeout 15 adb -s "$SERIAL" shell pm path "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
 if [ -z "$INSTALLED_PATH" ]; then
   fail "Package $PACKAGE_ID is not installed on $DEVICE_NAME"
 fi
 
-if ! adb -s "$SERIAL" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1; then
+if ! run_with_timeout 60 adb -s "$SERIAL" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1; then
   fail "Launcher start failed on $DEVICE_NAME"
 fi
 
 APP_PID=""
 for attempt in $(seq 1 30); do
-  APP_PID="$(adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
+  APP_PID="$(run_with_timeout 10 adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
   if [ -n "$APP_PID" ]; then
     break
   fi
@@ -146,13 +145,13 @@ if [ -z "$APP_PID" ]; then
   fail "App process did not remain alive after launch on $DEVICE_NAME / API $API_LEVEL"
 fi
 sleep 5
-STABLE_PID="$(adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
+STABLE_PID="$(run_with_timeout 10 adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
 if [ -z "$STABLE_PID" ]; then
   fail "App process exited shortly after launch on $DEVICE_NAME / API $API_LEVEL"
 fi
 
-adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
-adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
+run_with_timeout 15 adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && run_with_timeout 15 adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
+run_with_timeout 20 adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && run_with_timeout 15 adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
 adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
