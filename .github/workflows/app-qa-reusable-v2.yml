@@ -337,7 +337,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
         include: ${{ fromJSON(inputs.device_matrix_json) }}
     steps:
@@ -375,12 +375,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
-          ram-size: 4096M
-          cores: 2
+          ram-size: 6144M
+          cores: 4
           heap-size: 512M
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu host
           script: bash qa-platform-source/qa-platform/scripts/android-smoke.sh
       - name: Record device result in Supabase
         if: always() && github.event_name != 'pull_request' && needs.build.outputs.reporting_enabled == 'true'
