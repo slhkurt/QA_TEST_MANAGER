@@ -374,12 +374,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
-          ram-size: 6144M
-          cores: 4
-          heap-size: 512M
+          ram-size: 4096M
+          cores: 2
+          heap-size: 384M
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu auto
           pre-emulator-launch-script: bash qa-platform-source/qa-platform/scripts/check-emulator-host.sh
           script: bash qa-platform-source/qa-platform/scripts/android-smoke.sh
       - name: Record device result in Supabase
