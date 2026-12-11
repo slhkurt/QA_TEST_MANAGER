@@ -63,7 +63,7 @@ fail() {
 run_with_timeout 10 adb -s "$SERIAL" reconnect offline >/dev/null 2>&1 || true
 
 DEVICE_STATE=""
-for attempt in $(seq 1 60); do
+for attempt in $(seq 1 25); do
   DEVICE_STATE="$(run_with_timeout 5 adb -s "$SERIAL" get-state 2>/dev/null || true)"
   if [ "$DEVICE_STATE" = "device" ]; then
     break
@@ -75,7 +75,7 @@ if [ "$DEVICE_STATE" != "device" ]; then
 fi
 
 BOOTED=""
-for attempt in $(seq 1 30); do
+for attempt in $(seq 1 15); do
   BOOTED="$(run_with_timeout 5 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
   if [ "$BOOTED" = "1" ]; then
     break
@@ -88,7 +88,7 @@ fi
 
 wait_for_android_services() {
   local attempt probe
-  for attempt in $(seq 1 20); do
+  for attempt in $(seq 1 10); do
     probe="$(run_with_timeout 10 adb -s "$SERIAL" shell 'service check activity; service check package; dumpsys activity activities; pm list packages' 2>/dev/null || true)"
     if printf '%s' "$probe" | grep -q 'Service activity: found' &&
        printf '%s' "$probe" | grep -q 'Service package: found' &&
@@ -105,7 +105,7 @@ if ! wait_for_android_services; then
   echo "Android boot property completed, but ActivityManager/PackageManager are unhealthy; rebooting emulator once."
   run_with_timeout 15 adb -s "$SERIAL" reboot >/dev/null 2>&1 || true
   DEVICE_STATE=""
-  for attempt in $(seq 1 60); do
+  for attempt in $(seq 1 30); do
     DEVICE_STATE="$(run_with_timeout 5 adb -s "$SERIAL" get-state 2>/dev/null || true)"
     if [ "$DEVICE_STATE" = "device" ]; then
       break
@@ -113,7 +113,7 @@ if ! wait_for_android_services; then
     sleep 2
   done
   BOOTED=""
-  for attempt in $(seq 1 60); do
+  for attempt in $(seq 1 45); do
     BOOTED="$(run_with_timeout 5 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
     if [ "$BOOTED" = "1" ]; then
       break
