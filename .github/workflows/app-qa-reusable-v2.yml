@@ -344,9 +344,11 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           ram-size: 4096M
+          cores: 4
           heap-size: 512M
           emulator-boot-timeout: 900
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: |
             set -eu
             RESULTS_DIR="${QA_WORKSPACE}/test-results"
@@ -371,9 +373,6 @@ jobs:
               echo "::error::Emulator boot did not complete on ${{ matrix.device }} / API ${{ matrix.api }}"
               exit 1
             fi
-            adb shell settings put global window_animation_scale 0 || true
-            adb shell settings put global transition_animation_scale 0 || true
-            adb shell settings put global animator_duration_scale 0 || true
             if [ "${QA_ACCOUNT_SLOT_RESOLVED:-}" = "true" ]; then
               echo "Account slot ${{ matrix.account_no }} resolved; authentication is not part of this smoke test."
             fi
