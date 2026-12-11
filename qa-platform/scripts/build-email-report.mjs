@@ -10,10 +10,11 @@ if (!Number.isSafeInteger(workflowRunId) || workflowRunId < 1) {
   throw new Error('QA_PARENT_RUN_ID must be a valid GitHub Actions run ID.');
 }
 
-const [runs, appConfigs] = await Promise.all([
+const [candidateRuns, appConfigs] = await Promise.all([
   supabaseRequest(`qa_test_runs?select=run_id,app_slug,status,summary,started_at,completed_at&workflow_run_id=eq.${workflowRunId}&order=app_slug.asc`),
   supabaseRequest('app_registry?select=app_slug,config')
 ]);
+const runs = candidateRuns.filter(run => run.summary?.workflow_repository_full_name === repository);
 const appConfigBySlug = new Map(appConfigs.map(app => [app.app_slug, app.config || {}]));
 if (!Array.isArray(runs) || runs.length === 0) {
   const conclusion = (process.env.QA_PARENT_CONCLUSION || 'unknown').toUpperCase();
