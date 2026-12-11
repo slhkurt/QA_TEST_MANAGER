@@ -405,14 +405,6 @@ jobs:
           QA_ACCOUNT_NO: ${{ matrix.account_no }}
           QA_PROFILE_KEY: ${{ matrix.profile_key }}
         run: node qa-platform/scripts/resolve-account.mjs
-      - name: Enable KVM group permissions
-        run: |
-          set -euo pipefail
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -e /dev/kvm
-          ls -l /dev/kvm
       - name: Install, launch and smoke-test
         id: emulator-smoke
         uses: reactivecircus/android-emulator-runner@v2
