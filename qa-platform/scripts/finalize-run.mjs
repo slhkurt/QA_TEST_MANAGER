@@ -1,4 +1,5 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { supabaseRequest } from './supabase-rest.mjs';
 
 const runId = process.env.QA_RUN_ID || '';
@@ -7,6 +8,10 @@ const expected = Number(process.env.QA_EXPECTED_DEVICE_COUNT || 12);
 if (!runId || !appSlug || !Number.isInteger(expected) || expected < 1) {
   throw new Error('QA_RUN_ID, QA_APP_SLUG and a valid QA_EXPECTED_DEVICE_COUNT are required.');
 }
+const registry = JSON.parse(readFileSync(resolve(process.cwd(), 'qa-platform/registry.json'), 'utf8'));
+const appConfig = registry.apps.find(app => app.slug === appSlug);
+if (!appConfig?.authentication?.provider) throw new Error(`Authentication metadata is missing for ${appSlug}.`);
+const supabaseAuthLinkageApplicable = appConfig.authentication.accountPoolAuthLinkage === true;
 const priorRuns = await supabaseRequest(
   `qa_test_runs?select=summary&run_id=eq.${encodeURIComponent(runId)}`
 );
@@ -28,7 +33,6 @@ const accountSlotsResolved = events.filter(event => event.details?.account_slot_
 const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
 const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
 const supabaseAuthUsersLinked = events.filter(event => event.details?.supabase_auth_user_linked === true).length;
-const supabaseAuthLinkageApplicable = appSlug === 'niyet';
 const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
 const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
