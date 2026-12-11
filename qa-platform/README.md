@@ -33,6 +33,13 @@ Add the existing Supabase service-role key to **QA_TEST_MANAGER → Settings →
 
 The key cannot be copied from another repository by GitHub Actions and must never be committed or placed in an app/client build. Until this secret is configured, APK build and emulator smoke tests can run, but Supabase registry/run/event reporting is skipped.
 
+For **app-source push workflows** that call the reusable workflow from their own repository, GitHub does not expose this central repository secret to the caller. Those repositories must also store the same key under the secret name their workflow maps:
+- NİYET / `slhkurt/NIYET_V1`: `SUPABASE_SERVICE_ROLE_KEY` (currently working).
+- EŞİK / `slhkurt/ESIK`: `QA_SUPABASE_SERVICE_ROLE_KEY` (currently missing; recent app-push run skipped Supabase sync/reporting).
+- CV Radar / `slhkurt/CVRadar`: `SUPABASE_SERVICE_ROLE_KEY` (currently missing; recent app-push run skipped Supabase sync/reporting).
+
+The central daily all-app workflow uses the key in this repository, so its Supabase reporting is independent of those app-repository secrets.
+
 ## Supabase
 
 The control plane uses the existing Supabase project `cjtnmaeogjfnwyhwjprg`. The schema and tables are already managed in the existing project. This repo contains the client-side reporting scripts only; it does not create new Supabase projects or duplicate production data.
