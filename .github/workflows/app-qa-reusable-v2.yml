@@ -105,6 +105,9 @@ jobs:
       - name: Validate central registry
         working-directory: qa-platform-source
         run: node qa-platform/scripts/validate-registry.mjs
+      - name: Validate Android smoke script syntax
+        working-directory: qa-platform-source
+        run: bash -n qa-platform/scripts/android-smoke.sh
       - name: Set up Node.js
         if: inputs.build_system == 'expo'
         uses: actions/setup-node@v4
