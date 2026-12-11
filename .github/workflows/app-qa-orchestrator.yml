@@ -4,9 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "qa-platform/**"
-      - "!qa-platform/README.md"
-      - "!qa-platform/scripts/reconcile-runs.mjs"
+      - "qa-platform/registry.json"
       - ".github/workflows/app-qa-orchestrator.yml"
       - ".github/workflows/app-qa-reusable-v2.yml"
   workflow_dispatch:
