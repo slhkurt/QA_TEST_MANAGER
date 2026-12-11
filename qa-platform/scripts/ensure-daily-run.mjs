@@ -34,10 +34,10 @@ async function getRuns(event) {
 const scheduledRuns = await getRuns('schedule');
 const dispatchRuns = await getRuns('workflow_dispatch');
 const scheduledHealthy = scheduledRuns.some(run => run.status !== 'completed' || run.conclusion === 'success');
-const manualOrBackupAlreadyStarted = dispatchRuns.some(run => run.status !== 'completed' || run.conclusion === 'success');
+const manualOrBackupAlreadyStarted = dispatchRuns.length > 0;
 
 if (scheduledHealthy || manualOrBackupAlreadyStarted) {
-  const reason = scheduledHealthy ? 'today’s scheduled run is active or successful' : 'a manual/backup all-app workflow dispatch is active or successful';
+  const reason = scheduledHealthy ? 'today’s scheduled run is active or successful' : 'a manual/backup workflow dispatch already exists today';
   console.log(`Daily QA assurance: no backup needed; ${reason}.`);
   if (summaryPath) {
     const { appendFileSync } = await import('node:fs');
