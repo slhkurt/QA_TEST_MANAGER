@@ -7,6 +7,12 @@ const expected = Number(process.env.QA_EXPECTED_DEVICE_COUNT || 12);
 if (!runId || !appSlug || !Number.isInteger(expected) || expected < 1) {
   throw new Error('QA_RUN_ID, QA_APP_SLUG and a valid QA_EXPECTED_DEVICE_COUNT are required.');
 }
+const priorRuns = await supabaseRequest(
+  `qa_test_runs?select=summary&run_id=eq.${encodeURIComponent(runId)}`
+);
+const priorSummary = Array.isArray(priorRuns) && priorRuns[0]?.summary && typeof priorRuns[0].summary === 'object'
+  ? priorRuns[0].summary
+  : {};
 const buildResult = process.env.QA_BUILD_RESULT || 'failure';
 const deviceResult = process.env.QA_DEVICE_RESULT || 'failure';
 const events = await supabaseRequest(
@@ -28,6 +34,7 @@ const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
   failed === 0 && passed === expected && events.length === expected ? 'passed' : 'failed';
 const summary = {
+  ...priorSummary,
   build_result: buildResult,
   device_matrix_result: deviceResult,
   device_events_expected: expected,
