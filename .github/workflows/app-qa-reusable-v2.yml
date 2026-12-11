@@ -372,7 +372,7 @@ jobs:
     env:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     if: needs.build.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: macos-15-intel
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -422,6 +422,7 @@ jobs:
           heap-size: 384M
           emulator-boot-timeout: 900
           disable-animations: true
+          disable-linux-hw-accel: false
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu auto
           pre-emulator-launch-script: bash qa-platform-source/qa-platform/scripts/check-emulator-host.sh
           script: bash qa-platform-source/qa-platform/scripts/android-smoke.sh
