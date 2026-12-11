@@ -38,4 +38,4 @@ if (process.env.GITHUB_ENV) {
 if (process.env.GITHUB_OUTPUT) {
   appendFileSync(process.env.GITHUB_OUTPUT, `email_ready=true\n`);
 }
-console.log(`Resolved real test email for ${appSlug}, account ${accountNo}; address masked for log safety.`);
+console.log(`Resolved account slot for ${appSlug} / ${accountNo}; account=${account.status || 'unknown'}, mailbox=${account.mailbox_status || 'unknown'}, Google=${account.google_account_status || 'unknown'}, Supabase user linked=${Boolean(account.supabase_auth_user_id)}. Email address masked.`);
