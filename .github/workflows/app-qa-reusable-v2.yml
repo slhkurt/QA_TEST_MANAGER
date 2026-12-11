@@ -267,6 +267,12 @@ jobs:
           XML
             echo "Added empty QA-only resource; no Firebase credentials or production config were generated."
           fi
+      - name: Configure resilient Maven Central mirror
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cp qa-platform-source/qa-platform/scripts/qa-maven-mirror.init.gradle "$HOME/.gradle/init.d/qa-maven-mirror.init.gradle"
+          echo "Configured Google Cloud Storage Maven Central mirror ahead of default repositories."
       - name: Run native Gradle unit tests
         if: inputs.build_system == 'gradle'
         working-directory: app-source/${{ inputs.app_path }}
