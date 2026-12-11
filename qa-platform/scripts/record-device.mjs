@@ -31,7 +31,7 @@ await supabaseRequest('qa_test_events', {
       mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
       google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
       supabase_auth_user_linked: context.app_slug === 'niyet' && process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true',
-      supabase_auth_linkage_applicable: context.app_slug === 'niyet',
+      supabase_auth_user_linkage_applicable: context.app_slug === 'niyet',
       authentication_provider: appConfig.authentication.provider,
       authentication_test_status: 'not_configured',
       authentication_methods_supported: appConfig.authentication.methods,
