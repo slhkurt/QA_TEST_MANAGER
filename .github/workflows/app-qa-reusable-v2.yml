@@ -244,10 +244,19 @@ jobs:
         run: |
           set -euo pipefail
           MODULE_TASK=":${QA_GRADLE_MODULE_TASK_PATH//\//:}"
+          run_gradle_retry() {
+            attempt=1
+            until "$@"; do
+              if [ "$attempt" -ge 3 ]; then return 1; fi
+              echo "Gradle dependency/build attempt $attempt failed; retrying after $((attempt * 20)) seconds."
+              sleep "$((attempt * 20))"
+              attempt=$((attempt + 1))
+            done
+          }
           if [ -x ./gradlew ]; then
-            ./gradlew --no-daemon "$MODULE_TASK:testDebugUnitTest"
+            run_gradle_retry ./gradlew --no-daemon --max-workers=2 "$MODULE_TASK:testDebugUnitTest"
           else
-            gradle --no-daemon "$MODULE_TASK:testDebugUnitTest"
+            run_gradle_retry gradle --no-daemon --max-workers=2 "$MODULE_TASK:testDebugUnitTest"
           fi
       - name: Build Android debug APK
         working-directory: app-source/${{ inputs.app_path }}
@@ -257,15 +266,24 @@ jobs:
           QA_GRADLE_MODULE_TASK_PATH: ${{ inputs.gradle_module_task_path }}
         run: |
           set -euo pipefail
+          run_gradle_retry() {
+            attempt=1
+            until "$@"; do
+              if [ "$attempt" -ge 3 ]; then return 1; fi
+              echo "Gradle dependency/build attempt $attempt failed; retrying after $((attempt * 20)) seconds."
+              sleep "$((attempt * 20))"
+              attempt=$((attempt + 1))
+            done
+          }
           if [ "$QA_BUILD_SYSTEM" = "expo" ]; then
             cd android
             chmod +x gradlew
-            ./gradlew --no-daemon assembleDebug
+            run_gradle_retry ./gradlew --no-daemon --max-workers=2 assembleDebug
             MODULE_PATH="app"
           elif [ "$QA_BUILD_SYSTEM" = "gradle" ]; then
             MODULE_PATH="$QA_GRADLE_MODULE_PATH"
             MODULE_TASK=":${QA_GRADLE_MODULE_TASK_PATH//\//:}"
-            if [ -f gradlew ]; then chmod +x gradlew; ./gradlew --no-daemon "$MODULE_TASK:assembleDebug"; else gradle --no-daemon "$MODULE_TASK:assembleDebug"; fi
+            if [ -f gradlew ]; then chmod +x gradlew; run_gradle_retry ./gradlew --no-daemon --max-workers=2 "$MODULE_TASK:assembleDebug"; else run_gradle_retry gradle --no-daemon --max-workers=2 "$MODULE_TASK:assembleDebug"; fi
           else
             echo "::error::Unsupported build system: $QA_BUILD_SYSTEM"
             exit 1
