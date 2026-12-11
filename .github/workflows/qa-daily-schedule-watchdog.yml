@@ -18,7 +18,7 @@ jobs:
         with:
           script: |
             const today = new Date().toISOString().slice(0, 10);
-            const [scheduledRuns, manualRuns] = await Promise.all([
+            const [scheduledRuns, manualRuns, pushRuns] = await Promise.all([
               github.paginate(github.rest.actions.listWorkflowRuns, {
                 owner: context.repo.owner,
                 repo: context.repo.repo,
@@ -30,13 +30,20 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 workflow_id: "app-qa-orchestrator.yml",
+                event: "push",
+                per_page: 100
+              })
+              github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: "app-qa-orchestrator.yml",
                 event: "workflow_dispatch",
                 per_page: 100
               })
             ]);
             const isHealthy = run => run.status !== 'completed' || run.conclusion === 'success';
             const scheduledHealthy = scheduledRuns.some(run => run.created_at.startsWith(today) && isHealthy(run));
-            const manualAllAppsHealthy = manualRuns.some(run =>
+            const manualAllAppsHealthy = [...manualRuns, ...pushRuns].some(run =>
               run.created_at.startsWith(today) &&
               String(run.display_title || '').toLowerCase().endsWith('all') &&
               isHealthy(run)
