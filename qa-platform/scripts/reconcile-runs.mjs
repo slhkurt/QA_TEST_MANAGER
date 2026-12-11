@@ -3,6 +3,7 @@ import { supabaseRequest } from './supabase-rest.mjs';
 const githubToken = process.env.GITHUB_TOKEN || '';
 if (!githubToken) throw new Error('GITHUB_TOKEN is required.');
 const apiBase = process.env.GITHUB_API_URL || 'https://api.github.com';
+const workflowRepository = process.env.GITHUB_REPOSITORY || 'slhkurt/QA_TEST_MANAGER';
 
 const [apps, suites, runs] = await Promise.all([
   supabaseRequest('app_registry?select=app_slug,repository_full_name,config'),
@@ -29,7 +30,7 @@ for (const run of runs) {
   }
 
   const response = await fetch(
-    `${apiBase}/repos/${app.repository_full_name}/actions/runs/${run.workflow_run_id}`,
+    `${apiBase}/repos/${workflowRepository}/actions/runs/${run.workflow_run_id}`,
     { headers }
   );
   if (response.status === 404 || response.status === 403) {
@@ -52,11 +53,13 @@ for (const run of runs) {
   const events = await supabaseRequest(
     `qa_test_events?select=status&run_id=eq.${encodeURIComponent(run.run_id)}`
   );
-  const passed = events.filter(event => event.status === 'passed').length;
+  const passedEvents = events.filter(event => event.status === 'passed');
+  const passedProfiles = new Set(passedEvents.map(event => event.profile_key).filter(Boolean));
+  const passed = passedProfiles.size;
   const failed = events.filter(event => event.status === 'failed').length;
   const suite = suiteByKey.get(appSuiteKey(run.app_slug, run.suite_key));
   const expected = Number(suite?.config?.deviceCount || 12);
-  const status = githubRun.conclusion === 'success' && passed >= expected && failed === 0
+  const status = githubRun.conclusion === 'success' && passed === expected && events.length === expected && failed === 0
     ? 'passed'
     : 'failed';
 
@@ -77,7 +80,9 @@ for (const run of runs) {
           device_events_expected: expected,
           device_events_passed: passed,
           device_events_failed: failed,
+          device_events_missing: Math.max(0, expected - passed),
           device_event_count: events.length,
+          authentication_verified: false,
           reconciliation_reason: status === 'passed'
             ? 'GitHub run completed successfully and all expected device events passed.'
             : 'GitHub run completed without a complete passing device matrix.'

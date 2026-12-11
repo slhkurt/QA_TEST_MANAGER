@@ -34,7 +34,7 @@ concurrency:
 jobs:
   niyet:
     name: NİYET — Android QA
-    if: ${{ (github.event_name != 'schedule' || github.run_started_at < '2026-12-24T00:00:00Z') && (github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'niyet') }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'niyet' }}
     uses: ./.github/workflows/app-qa-reusable-v2.yml
     with:
       repository_full_name: slhkurt/NIYET_V1
@@ -48,7 +48,7 @@ jobs:
 
   esik:
     name: EŞİK — Android QA
-    if: ${{ (github.event_name != 'schedule' || github.run_started_at < '2026-12-24T00:00:00Z') && (github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'esik') }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'esik' }}
     uses: ./.github/workflows/app-qa-reusable-v2.yml
     with:
       repository_full_name: slhkurt/ESIK
@@ -68,7 +68,7 @@ jobs:
 
   cvradar:
     name: CV Radar — Android QA
-    if: ${{ (github.event_name != 'schedule' || github.run_started_at < '2026-12-24T00:00:00Z') && (github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'cvradar') }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == 'cvradar' }}
     uses: ./.github/workflows/app-qa-reusable-v2.yml
     with:
       repository_full_name: slhkurt/CVRadar

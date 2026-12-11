@@ -28,9 +28,9 @@ jobs:
                 per_page: 100
               }
             );
-            const alreadyStarted = runs.some(run => run.created_at.startsWith(today));
+            const alreadyStarted = runs.some(run => run.created_at.startsWith(today) && (run.status !== 'completed' || run.conclusion === 'success'));
             if (alreadyStarted) {
-              core.info(`Today's scheduled QA run already exists.`);
+              core.info(`Today's scheduled QA run is active or completed successfully.`);
               return;
             }
             core.warning(`No scheduled QA run found for ${today}; dispatching a backup run.`);

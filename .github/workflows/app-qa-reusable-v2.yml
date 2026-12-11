@@ -87,6 +87,8 @@ jobs:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     outputs:
       reporting_enabled: ${{ steps.register-run.outputs.created || steps.reporting-disabled.outputs.created }}
+      run_id: ${{ steps.register-run.outputs.run_id }}
+      expected_device_count: ${{ steps.register-run.outputs.expected_device_count }}
     steps:
       - name: Checkout shared QA platform
         uses: actions/checkout@v4
@@ -138,6 +140,16 @@ jobs:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node qa-platform/scripts/sync-registry.mjs
+      - name: Register QA run in Supabase
+        id: register-run
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_APP_SLUG: ${{ inputs.app_slug }}
+          QA_SUITE_KEY: ${{ inputs.suite_key }}
+        run: node qa-platform/scripts/create-run.mjs
       - name: Install and validate Expo app
         if: inputs.build_system == 'expo'
         working-directory: app-source/${{ inputs.app_path }}
@@ -274,16 +286,6 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/test-results"
           cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
           printf '{"app_slug":"%s","package_id":"%s","build_system":"%s","gradle_module_path":"%s","commit_sha":"%s"}\n' "${{ inputs.app_slug }}" "${{ inputs.package_id }}" "$QA_BUILD_SYSTEM" "$QA_GRADLE_MODULE_PATH" "${{ github.sha }}" > "$GITHUB_WORKSPACE/test-results/build-metadata.json"
-      - name: Register QA run in Supabase
-        id: register-run
-        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
-        working-directory: qa-platform-source
-        env:
-          SUPABASE_URL: ${{ inputs.supabase_url }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QA_APP_SLUG: ${{ inputs.app_slug }}
-          QA_SUITE_KEY: ${{ inputs.suite_key }}
-        run: node qa-platform/scripts/create-run.mjs
       - name: Mark central reporting disabled
         id: reporting-disabled
         if: always() && steps.register-run.outputs.created != 'true'
@@ -306,7 +308,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 3
       matrix:
         include: ${{ fromJSON(inputs.device_matrix_json) }}
     steps:
@@ -345,26 +347,66 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
-            set -eu
-            if [ -n "${QA_TEST_EMAIL:-}" ]; then echo "Using assigned real-email account slot ${{ matrix.account_no }} for ${{ inputs.app_slug }}."; else echo "Real-email account lookup skipped; Supabase secret is not configured."; fi
-            adb install -r test-results/app-debug.apk
-            adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
+            set -euo pipefail
+            RESULTS_DIR="${GITHUB_WORKSPACE}/test-results"
+            mkdir -p "$RESULTS_DIR"
+            collect_diagnostics() {
+              adb devices -l > "$RESULTS_DIR/adb-devices.txt" 2>&1 || true
+              adb logcat -b all -d -v threadtime > "$RESULTS_DIR/android-logcat.txt" 2>&1 || true
+              adb logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
+              adb shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
+              adb shell dumpsys package "${{ inputs.package_id }}" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
+              adb shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
+            }
+            adb wait-for-device
+            BOOTED=""
+            for attempt in $(seq 1 90); do
+              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOTED" = "1" ]; then break; fi
+              sleep 2
+            done
+            if [ "$BOOTED" != "1" ]; then
+              collect_diagnostics
+              echo "::error::Emulator boot did not complete on ${{ matrix.device }} / API ${{ matrix.api }}"
+              exit 1
+            fi
+            adb shell settings put global window_animation_scale 0 || true
+            adb shell settings put global transition_animation_scale 0 || true
+            adb shell settings put global animator_duration_scale 0 || true
+            if [ -n "${QA_TEST_EMAIL:-}" ]; then
+              echo "Account slot ${{ matrix.account_no }} resolved; authentication is not part of this smoke test."
+            fi
+            adb logcat -c || true
+            if ! adb install -r "$RESULTS_DIR/app-debug.apk"; then
+              collect_diagnostics
+              echo "::error::APK installation failed on ${{ matrix.device }}"
+              exit 1
+            fi
+            INSTALLED_PATH="$(adb shell pm path "${{ inputs.package_id }}" 2>/dev/null | tr -d '\r' || true)"
+            if [ -z "$INSTALLED_PATH" ]; then
+              collect_diagnostics
+              echo "::error::Package ${{ inputs.package_id }} is not installed"
+              exit 1
+            fi
+            if ! adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1; then
+              collect_diagnostics
+              echo "::error::Launcher start failed on ${{ matrix.device }}"
+              exit 1
+            fi
             APP_PID=""
-            for attempt in $(seq 1 30); do
-              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" | tr -d '\r' || true)"
+            for attempt in $(seq 1 45); do
+              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" 2>/dev/null | tr -d '\r' || true)"
               if [ -n "$APP_PID" ]; then break; fi
               sleep 2
             done
             if [ -z "$APP_PID" ]; then
-              mkdir -p test-results
-              adb logcat -d -t 5000 > test-results/android-logcat.txt
-              adb shell dumpsys activity activities > test-results/android-activities.txt || true
+              collect_diagnostics
               echo "::error::App process did not remain alive after launch on ${{ matrix.device }} / API ${{ matrix.api }}"
               exit 1
             fi
-            adb shell dumpsys activity activities > test-results/android-activities.txt
-            adb shell dumpsys package "${{ inputs.package_id }}" > test-results/android-package.txt
-            echo "PASS: ${{ matrix.device }} / Android API ${{ matrix.api }}"
+            adb shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1
+            adb shell dumpsys package "${{ inputs.package_id }}" > "$RESULTS_DIR/android-package.txt" 2>&1
+            printf 'PASS: %s / API %s / PID %s\n' "${{ matrix.device }}" "${{ matrix.api }}" "$APP_PID"
       - name: Record device result in Supabase
         if: always() && github.event_name != 'pull_request' && needs.build.outputs.reporting_enabled == 'true'
         working-directory: qa-platform-source
@@ -388,9 +430,10 @@ jobs:
 
   finalize:
     name: Finalize central QA report
-    if: always() && needs.build.result == 'success' && needs.build.outputs.reporting_enabled == 'true'
+    if: always() && needs.build.outputs.reporting_enabled == 'true'
     needs: [build, devices]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout shared QA platform
         uses: actions/checkout@v4
@@ -398,16 +441,14 @@ jobs:
           repository: slhkurt/QA_TEST_MANAGER
           ref: main
           path: qa-platform-source
-      - name: Download run context
-        uses: actions/download-artifact@v4
-        with:
-          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: test-results
       - name: Finalize central QA report
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_RUN_ID: ${{ needs.build.outputs.run_id }}
+          QA_APP_SLUG: ${{ inputs.app_slug }}
+          QA_EXPECTED_DEVICE_COUNT: ${{ needs.build.outputs.expected_device_count }}
           QA_BUILD_RESULT: ${{ needs.build.result }}
           QA_DEVICE_RESULT: ${{ needs.devices.result }}
         run: node qa-platform/scripts/finalize-run.mjs
