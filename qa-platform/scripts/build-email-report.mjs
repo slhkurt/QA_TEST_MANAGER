@@ -29,7 +29,7 @@ if (!Array.isArray(runs) || runs.length === 0) {
     '',
     `GitHub Actions: ${workflowUrl}`
   ].join('\n') + '\n';
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p>GitHub run: ${workflowRunId}<br>Workflow conclusion: ${conclusion}</p><p>No per-app Supabase run records were created. The workflow may have been cancelled before app jobs registered.</p><p><a href="${workflowUrl}">Open GitHub Actions run</a></p></body></html>\n`;
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p>GitHub run: ${workflowRunId} (attempt ${workflowRunAttempt})<br>Workflow conclusion: ${conclusion}</p><p>No per-app Supabase run records were created. The workflow may have been cancelled before app jobs registered.</p><p><a href="${workflowUrl}">Open GitHub Actions run</a></p></body></html>\n`;
   writeFileSync('qa-report.txt', text);
   writeFileSync('qa-report.html', html);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `subject=${subject}\nreport_generated=true\n`);
@@ -94,7 +94,7 @@ const rows = runs.map(run => {
 
 const textLines = [
   'QA TEST REPORT',
-  `GitHub run: ${workflowRunId}`,
+  `GitHub run: ${workflowRunId} (attempt ${workflowRunAttempt})`,
   `Repository: ${repository}`,
   `Trigger: ${eventName}`,
   `Overall: ${overallLabel}`,
@@ -114,7 +114,7 @@ const textLines = [
 ];
 const esc = value => String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 const tableRows = rows.map(row => `<tr><td>${esc(row.app)}</td><td>${esc(row.status.toUpperCase())}</td><td>${esc(row.build)}</td><td>${esc(row.device)}</td><td>${row.passed}/${row.expected}</td><td>${row.failed}</td><td>${row.missing}</td><td>${esc(row.failedDevices.join(', ') || 'none recorded')}</td><td>${row.accountSlotsResolved}/${row.expected} slots; ${row.mailboxesVerified}/${row.expected} mailboxes; ${row.googleAccountsVerified}/${row.expected} Google</td><td>${row.supabaseAuthLinkageApplicable ? `${row.supabaseAuthUsersLinked}/${row.expected}` : 'N/A'}</td><td>${row.authTestsPassed}/${row.expected}</td><td>${esc(row.auth)}</td></tr>`).join('');
-const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId}<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${esc(overallLabel)}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Failed device names</th><th>Account readiness</th><th>Supabase users</th><th>Auth tests</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
+const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId} (attempt ${workflowRunAttempt})<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${esc(overallLabel)}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Failed device names</th><th>Account readiness</th><th>Supabase users</th><th>Auth tests</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
 writeFileSync('qa-report.txt', textLines.join('\n') + '\n');
 writeFileSync('qa-report.html', html + '\n');
 if (process.env.GITHUB_OUTPUT) {
