@@ -16,6 +16,8 @@ collect_diagnostics() {
   adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
   adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
   adb -s "$SERIAL" shell getprop > "$RESULTS_DIR/android-getprop.txt" 2>&1 || true
+  adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
+  adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
 }
 
 fail() {
@@ -72,7 +74,14 @@ done
 if [ -z "$APP_PID" ]; then
   fail "App process did not remain alive after launch on $DEVICE_NAME / API $API_LEVEL"
 fi
+sleep 5
+STABLE_PID="$(adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\\r' || true)"
+if [ -z "$STABLE_PID" ]; then
+  fail "App process exited shortly after launch on $DEVICE_NAME / API $API_LEVEL"
+fi
 
+adb -s "$SERIAL" shell screencap -p /sdcard/qa-screen.png >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-screen.png "$RESULTS_DIR/screenshot.png" >/dev/null 2>&1 || true
+adb -s "$SERIAL" shell uiautomator dump /sdcard/qa-ui.xml >/dev/null 2>&1 && adb -s "$SERIAL" pull /sdcard/qa-ui.xml "$RESULTS_DIR/ui-hierarchy.xml" >/dev/null 2>&1 || true
 adb -s "$SERIAL" shell dumpsys activity activities > "$RESULTS_DIR/android-activities.txt" 2>&1 || true
 adb -s "$SERIAL" shell dumpsys package "$PACKAGE_ID" > "$RESULTS_DIR/android-package.txt" 2>&1 || true
 adb -s "$SERIAL" logcat -b crash -d -v threadtime > "$RESULTS_DIR/android-crash-logcat.txt" 2>&1 || true
