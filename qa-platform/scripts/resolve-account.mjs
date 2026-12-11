@@ -32,7 +32,7 @@ if (process.env.GITHUB_ENV) {
     `QA_ACCOUNT_STATUS=${account.status || 'unknown'}`,
     `QA_MAILBOX_STATUS=${account.mailbox_status || 'unknown'}`,
     `QA_GOOGLE_ACCOUNT_STATUS=${account.google_account_status || 'unknown'}`,
-    `QA_SUPABASE_AUTH_USER_LINKED=${account.supabase_auth_user_id ? 'true' : 'false'}`
+    `QA_SUPABASE_AUTH_USER_LINKED=${appSlug === 'niyet' && account.supabase_auth_user_id ? 'true' : 'false'}`
   ].join('\n') + '\n');
 }
 if (process.env.GITHUB_OUTPUT) {
