@@ -394,6 +394,7 @@ jobs:
           QA_ACCOUNT_STATUS: ${{ env.QA_ACCOUNT_STATUS }}
           QA_MAILBOX_STATUS: ${{ env.QA_MAILBOX_STATUS }}
           QA_GOOGLE_ACCOUNT_STATUS: ${{ env.QA_GOOGLE_ACCOUNT_STATUS }}
+          QA_SUPABASE_AUTH_USER_LINKED: ${{ env.QA_SUPABASE_AUTH_USER_LINKED }}
           QA_DEVICE_NAME: ${{ matrix.device }}
           QA_API_LEVEL: ${{ matrix.api }}
         run: node qa-platform/scripts/record-device.mjs
