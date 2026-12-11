@@ -25,12 +25,12 @@ if (!Array.isArray(runs) || runs.length === 0) {
     'This can happen when a run is cancelled or stopped before app jobs register.',
     '',
     `GitHub Actions: ${workflowUrl}`
-  ].join('\\n') + '\\n';
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p>GitHub run: ${workflowRunId}<br>Workflow conclusion: ${conclusion}</p><p>No per-app Supabase run records were created. The workflow may have been cancelled before app jobs registered.</p><p><a href="${workflowUrl}">Open GitHub Actions run</a></p></body></html>\\n`;
+  ].join('\n') + '\n';
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p>GitHub run: ${workflowRunId}<br>Workflow conclusion: ${conclusion}</p><p>No per-app Supabase run records were created. The workflow may have been cancelled before app jobs registered.</p><p><a href="${workflowUrl}">Open GitHub Actions run</a></p></body></html>\n`;
   writeFileSync('qa-report.txt', text);
   writeFileSync('qa-report.html', html);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `subject=${subject}\\nreport_generated=true\\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${subject}\\n\\nNo per-app Supabase run records were created.\\n\\n${workflowUrl}\\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `subject=${subject}\nreport_generated=true\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${subject}\n\nNo per-app Supabase run records were created.\n\n${workflowUrl}\n`);
   console.log(`Prepared no-record report for workflow run ${workflowRunId} (conclusion=${conclusion}).`);
   process.exit(0);
 }
