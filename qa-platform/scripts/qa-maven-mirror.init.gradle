@@ -1,12 +1,21 @@
 // Shared CI fallback for Maven Central rate limits.
-// Add the mirror to plugin and dependency settings repositories so projects using PREFER_SETTINGS remain valid.
+// Keep the standard Android and Gradle Plugin Portal repositories available; the mirror is additive.
 beforeSettings { settings ->
-    settings.pluginManagement.repositories.maven {
-        name = "qaGoogleMavenCentralMirror"
-        url = "https://maven-central.storage-download.googleapis.com/maven2/"
+    settings.pluginManagement.repositories {
+        google()
+        gradlePluginPortal()
+        maven {
+            name = "qaGoogleMavenCentralMirror"
+            url = "https://maven-central.storage-download.googleapis.com/maven2/"
+        }
+        mavenCentral()
     }
-    settings.dependencyResolutionManagement.repositories.maven {
-        name = "qaGoogleMavenCentralMirror"
-        url = "https://maven-central.storage-download.googleapis.com/maven2/"
+    settings.dependencyResolutionManagement.repositories {
+        google()
+        maven {
+            name = "qaGoogleMavenCentralMirror"
+            url = "https://maven-central.storage-download.googleapis.com/maven2/"
+        }
+        mavenCentral()
     }
 }
