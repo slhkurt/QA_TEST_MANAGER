@@ -22,6 +22,7 @@ const accountSlotsResolved = events.filter(event => event.details?.account_slot_
 const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
 const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
 const supabaseAuthUsersLinked = events.filter(event => event.details?.supabase_auth_user_linked === true).length;
+const supabaseAuthLinkageApplicable = appSlug === 'niyet';
 const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
 const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
@@ -42,6 +43,7 @@ const summary = {
     account_slots_resolved: accountSlotsResolved,
     mailboxes_verified: mailboxesVerified,
     google_accounts_verified: googleAccountsVerified,
+    supabase_auth_user_linkage_applicable: supabaseAuthLinkageApplicable,
     supabase_auth_users_linked: supabaseAuthUsersLinked,
     authentication_tests_passed: authenticationTestsPassed
   },
@@ -66,7 +68,7 @@ const report = [
   `- Account slots resolved: ${accountSlotsResolved}/${expected}`,
   `- Verified mailboxes: ${mailboxesVerified}/${expected}`,
   `- Verified Google accounts: ${googleAccountsVerified}/${expected}`,
-  `- Linked Supabase Auth users: ${supabaseAuthUsersLinked}/${expected}`,
+  `- Linked Supabase Auth users: ${supabaseAuthLinkageApplicable ? `${supabaseAuthUsersLinked}/${expected}` : 'not applicable to this app project'}`,
   `- Authentication tests passed: ${authenticationTestsPassed}/${expected}`,
   '- Account authentication: **not tested** unless explicitly verified by a separate auth test'
 ].join('\n');
