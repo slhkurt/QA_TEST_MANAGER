@@ -11,6 +11,20 @@ OUTPUT="test-results/emulator-accel-check.txt"
   echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
   echo "Checking Android Emulator hardware acceleration..."
   case "$(uname -s)" in
+    Darwin)
+      if [ "$(sysctl -n kern.hv_support 2>/dev/null || echo 0)" != "1" ]; then
+        echo "Apple Hypervisor.framework is unavailable on this macOS runner."
+        sysctl kern.hv_support 2>&1 || true
+        exit 1
+      fi
+      echo "Apple Hypervisor.framework is available and enabled."
+      EMULATOR_BIN="$(command -v emulator || true)"
+      if [ -n "$EMULATOR_BIN" ]; then
+        "$EMULATOR_BIN" -accel-check || true
+      else
+        echo "Emulator binary is not yet on PATH during the pre-launch hook; native macOS virtualization capability verified."
+      fi
+      ;;
     Linux)
       SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
       EMULATOR_BIN="$(command -v emulator || true)"
