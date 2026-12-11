@@ -325,7 +325,7 @@ jobs:
     env:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     if: needs.build.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: macos-15-intel
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -367,10 +367,10 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           ram-size: 4096M
-          cores: 4
+          cores: 2
           heap-size: 512M
           emulator-boot-timeout: 900
-          disable-animations: false
+          disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: bash qa-platform-source/qa-platform/scripts/android-smoke.sh
       - name: Record device result in Supabase
