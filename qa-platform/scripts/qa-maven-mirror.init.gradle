@@ -1,0 +1,15 @@
+// Shared CI fallback for Maven Central rate limits.
+// Injected before each settings/project script so it has priority over Maven Central.
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.maven {
+        name = "qaGoogleMavenCentralMirror"
+        url = "https://maven-central.storage-download.googleapis.com/maven2/"
+    }
+}
+
+beforeProject { project ->
+    project.repositories.maven {
+        name = "qaGoogleMavenCentralMirror"
+        url = "https://maven-central.storage-download.googleapis.com/maven2/"
+    }
+}
