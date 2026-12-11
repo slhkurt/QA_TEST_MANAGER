@@ -51,6 +51,7 @@ jobs:
       - name: Validate shared workflow integrations
         run: |
           grep -q "QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64" .github/workflows/app-qa-reusable-v2.yml
+          grep -q "pr_device_matrix_json" .github/workflows/app-qa-reusable-v2.yml
           grep -q "pre-emulator-launch-script" .github/workflows/app-qa-reusable-v2.yml
           grep -q "actions: write" .github/workflows/qa-run-reconciliation.yml
           grep -q "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
