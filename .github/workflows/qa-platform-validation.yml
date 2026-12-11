@@ -1,0 +1,39 @@
+name: QA Platform Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "qa-platform/scripts/**"
+      - "qa-platform/registry.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-platform-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout QA control plane
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate registry JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('qa-platform/registry.json','utf8'))"
+      - name: Validate shell script syntax
+        run: bash -n qa-platform/scripts/android-smoke.sh
+      - name: Validate all QA scripts
+        run: |
+          for file in qa-platform/scripts/*.mjs; do
+            node --check "$file"
+          done
+      - name: Validate registry and account/device coverage
+        run: node qa-platform/scripts/validate-registry.mjs
