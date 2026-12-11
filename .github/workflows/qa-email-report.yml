@@ -28,6 +28,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate email report script
+        run: node --check qa-platform/scripts/build-email-report.mjs
       - name: Build consolidated QA email report
         id: prepare
         if: env.QA_REPORTING_ENABLED == 'true'
