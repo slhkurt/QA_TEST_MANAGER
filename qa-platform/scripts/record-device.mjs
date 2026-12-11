@@ -10,6 +10,7 @@ if (!appConfig?.authentication?.provider || !Array.isArray(appConfig.authenticat
   throw new Error(`Authentication metadata is missing for ${context.app_slug} in the central QA registry.`);
 }
 const status = process.env.QA_DEVICE_STATUS === 'success' ? 'passed' : 'failed';
+const supabaseAuthLinkageApplicable = appConfig.authentication.provider === 'supabase';
 const profileKey = process.env.QA_PROFILE_KEY;
 const accountNo = Number(process.env.QA_ACCOUNT_NO || 0) || null;
 const deviceName = process.env.QA_DEVICE_NAME || profileKey || 'unknown-device';
@@ -30,8 +31,8 @@ await supabaseRequest('qa_test_events', {
       account_status: process.env.QA_ACCOUNT_STATUS || 'unknown',
       mailbox_status: process.env.QA_MAILBOX_STATUS || 'unknown',
       google_account_status: process.env.QA_GOOGLE_ACCOUNT_STATUS || 'unknown',
-      supabase_auth_user_linked: context.app_slug === 'niyet' && process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true',
-      supabase_auth_user_linkage_applicable: context.app_slug === 'niyet',
+      supabase_auth_user_linked: supabaseAuthLinkageApplicable && process.env.QA_SUPABASE_AUTH_USER_LINKED === 'true',
+      supabase_auth_user_linkage_applicable: supabaseAuthLinkageApplicable,
       authentication_provider: appConfig.authentication.provider,
       authentication_test_status: 'not_configured',
       authentication_methods_supported: appConfig.authentication.methods,
