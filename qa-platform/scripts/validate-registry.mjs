@@ -30,10 +30,6 @@ for (const app of registry.apps) {
       !app.authentication?.automatedSignInTest) {
     throw new Error('Authentication provider, methods and test prerequisite must be declared: ' + app.slug);
   }
-  if (!app.authentication?.provider || !Array.isArray(app.authentication.methods) ||
-      app.authentication.methods.length === 0 || !app.authentication.automatedSignInTest) {
-    throw new Error('Authentication provider, methods and automated sign-in readiness are required: ' + app.slug);
-  }
   if (!['android', 'ios', 'web', 'cross_platform'].includes(app.platform)) throw new Error('Unsupported platform for ' + app.slug);
   if (!['expo', 'gradle'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
   if (app.buildSystem === 'gradle') {
@@ -76,6 +72,11 @@ for (const app of registry.apps) {
   if (app.platform === 'android' && (accountNos.size !== app.deviceProfiles.length || assignedProfiles.size !== app.deviceProfiles.length)) {
     throw new Error('Every Android device profile must have exactly one account assignment in ' + app.slug);
   }
-  if (app.schedule && (!app.schedule.cron || !app.schedule.timezone)) throw new Error('Schedule must define cron and timezone: ' + app.slug);
+  if (app.schedule && (!app.schedule.cron || app.schedule.timezone !== registry.platform.timezone)) {
+    throw new Error('Schedule must define a cron using the platform timezone: ' + app.slug);
+  }
+  if (app.suiteConfig?.deviceCount !== app.deviceProfiles.length) {
+    throw new Error('Suite deviceCount must match the registered device profile count: ' + app.slug);
+  }
 }
 console.log(`QA registry PASS: ${registry.apps.length} app(s), ${deviceKeys.size} device profile(s).`);
