@@ -71,6 +71,11 @@ on:
         required: false
         default: '[{"device":"Pixel 2","profile":"pixel_2","profile_key":"pixel_2_api30","account_no":1,"api":30},{"device":"Pixel 2 XL","profile":"pixel_2_xl","profile_key":"pixel_2_xl_api30","account_no":2,"api":30},{"device":"Pixel 3","profile":"pixel_3","profile_key":"pixel_3_api31","account_no":3,"api":31},{"device":"Pixel 3 XL","profile":"pixel_3_xl","profile_key":"pixel_3_xl_api32","account_no":4,"api":32},{"device":"Pixel 3a","profile":"pixel_3a","profile_key":"pixel_3a_api33","account_no":5,"api":33},{"device":"Pixel 4","profile":"pixel_4","profile_key":"pixel_4_api34","account_no":6,"api":34},{"device":"Pixel 4 XL","profile":"pixel_4_xl","profile_key":"pixel_4_xl_api35","account_no":7,"api":35},{"device":"Pixel 4a","profile":"pixel_4a","profile_key":"pixel_4a_api30","account_no":8,"api":30},{"device":"Pixel 5","profile":"pixel_5","profile_key":"pixel_5_api32","account_no":9,"api":32},{"device":"Pixel 6","profile":"pixel_6","profile_key":"pixel_6_api33","account_no":10,"api":33},{"device":"Pixel 6 Pro","profile":"pixel_6_pro","profile_key":"pixel_6_pro_api34","account_no":11,"api":34},{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]'
         type: string
+      pr_device_matrix_json:
+        description: Smaller emulator matrix for pull-request validation
+        required: false
+        default: '[{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]'
+        type: string
     secrets:
       SUPABASE_SERVICE_ROLE_KEY:
         required: false
@@ -390,7 +395,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        include: ${{ fromJSON(inputs.device_matrix_json) }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && inputs.pr_device_matrix_json || inputs.device_matrix_json) }}
     steps:
       - name: Checkout shared QA platform
         uses: actions/checkout@v4
