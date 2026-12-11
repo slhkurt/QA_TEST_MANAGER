@@ -7,7 +7,7 @@ const accountNo = Number(process.env.QA_ACCOUNT_NO || 0);
 const registry = JSON.parse(readFileSync(resolve(process.cwd(), 'qa-platform/registry.json'), 'utf8'));
 const appConfig = registry.apps.find(app => app.slug === appSlug);
 if (!appConfig?.authentication?.provider) throw new Error(`Authentication provider is missing for ${appSlug} in the QA registry.`);
-const supabaseAuthLinkageApplicable = appConfig.authentication.provider === 'supabase';
+const supabaseAuthLinkageApplicable = appConfig.authentication.accountPoolAuthLinkage === true;
 if (!appSlug || !Number.isInteger(accountNo) || accountNo < 1 || accountNo > 12) {
   throw new Error('QA_APP_SLUG and a valid QA_ACCOUNT_NO (1-12) are required.');
 }
