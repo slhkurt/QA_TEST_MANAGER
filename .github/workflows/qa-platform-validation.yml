@@ -58,10 +58,10 @@ jobs:
           grep -Fq "pr_device_matrix_json" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "pre-emulator-launch-script" .github/workflows/app-qa-reusable-v2.yml
           grep -Fq "Set up Python for bounded ADB commands" .github/workflows/app-qa-reusable-v2.yml
-          grep -Fq "runs-on: ubuntu-24.04" .github/workflows/app-qa-reusable-v2.yml
+          grep -Fq "runs-on: macos-15-intel" .github/workflows/app-qa-reusable-v2.yml
           ! grep -Fq "Enable KVM group permissions" .github/workflows/app-qa-reusable-v2.yml
-          grep -Fq "KVM is installed and usable" qa-platform/scripts/check-emulator-host.sh
-          grep -Fq "/dev/kvm" qa-platform/scripts/check-emulator-host.sh
+          grep -Fq "Apple Hypervisor.framework is available and enabled" qa-platform/scripts/check-emulator-host.sh
+          grep -Fq "KVM is installed and usable via /dev/kvm" qa-platform/scripts/check-emulator-host.sh
           grep -Fq "run_with_timeout" qa-platform/scripts/android-smoke.sh
           grep -Fq "accountPoolAuthLinkage" qa-platform/registry.json
           grep -Fq "supabase_auth_user_linkage_applicable" qa-platform/scripts/record-device.mjs
