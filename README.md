@@ -7,7 +7,7 @@ NİYET, EŞİK ve CV Radar uygulamalarının derleme, Android emülatör smoke t
 - **3 uygulama:** NİYET, EŞİK, CV Radar.
 - **12 Android profili:** API 30–35; uygulama başına 12 cihaz profili, toplam 36 uygulama/cihaz eşleştirmesi.
 - **Günlük çalışma:** Her gün 07:30, Türkiye saati (Europe/Istanbul).
-- **Yedek kontrol:** 07:45 watchdog; günlük planlanan çalışma başlamadıysa veya başarısız olduysa yedek çalıştırma.
+- **Yedek kontrol:** 07:46 watchdog; günlük planlanan çalışma başlamadıysa veya başarısız olduysa yedek çalıştırma.
 - **Sonuçlar:** Supabase qa_test_runs ve qa_test_events tablolarına kaydedilir.
 - **Tanılama:** Başarısız cihazlarda ADB, Android servisleri, logcat, paket bilgisi ve ekran/UI kayıtları artifact olarak saklanır.
 - **Merkezi mimari:** Üç uygulamanın kaynak depoları ayrı kalır; app CI iş akışları bu depodaki ortak reusable QA workflow'unu çağırır.
