@@ -74,6 +74,8 @@ on:
     secrets:
       SUPABASE_SERVICE_ROLE_KEY:
         required: false
+      QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64:
+        required: false
 
 permissions:
   contents: read
@@ -85,6 +87,7 @@ jobs:
     timeout-minutes: 90
     env:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+      QA_FIREBASE_CONFIG_PRESENT: ${{ secrets.QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64 != '' }}
     outputs:
       reporting_enabled: ${{ steps.register-run.outputs.created || steps.reporting-disabled.outputs.created }}
       run_id: ${{ steps.register-run.outputs.run_id }}
@@ -250,8 +253,30 @@ jobs:
           if [ ! -s debug.keystore ]; then
             keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           fi
+      - name: Inject Firebase Android config for CV Radar
+        if: inputs.app_slug == 'cvradar' && env.QA_FIREBASE_CONFIG_PRESENT == 'true'
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_FIREBASE_CONFIG_BASE64: ${{ secrets.QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64 }}
+          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
+          QA_PACKAGE_ID: ${{ inputs.package_id }}
+        run: |
+          set -euo pipefail
+          TARGET="$QA_GRADLE_MODULE_PATH/google-services.json"
+          printf '%s' "$QA_FIREBASE_CONFIG_BASE64" | base64 --decode > "$TARGET"
+          node - "$TARGET" "$QA_PACKAGE_ID" <<'NODE'
+          const fs = require('node:fs');
+          const [file, expectedPackage] = process.argv.slice(2);
+          const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const clients = (config.client || []).filter(client => client.client_info?.android_client_info?.package_name === expectedPackage);
+          if (clients.length !== 1) throw new Error(`Firebase config must contain exactly one Android client for ${expectedPackage}.`);
+          const hasWebClient = (clients[0].oauth_client || []).some(client => client.client_type === 3 && client.client_id);
+          if (!hasWebClient) throw new Error('Firebase config is missing the Google Web OAuth client (client_type 3).');
+          console.log('Validated Firebase Android package and Google Web OAuth client.');
+          NODE
+          echo "QA_FIREBASE_CONFIG_INJECTED=true" >> "$GITHUB_ENV"
       - name: Prepare QA-only Google client resource fallback
-        if: inputs.build_system == 'gradle' && inputs.qa_default_web_client_id_fallback
+        if: inputs.build_system == 'gradle' && inputs.qa_default_web_client_id_fallback && env.QA_FIREBASE_CONFIG_PRESENT != 'true'
         working-directory: app-source/${{ inputs.app_path }}
         env:
           QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
