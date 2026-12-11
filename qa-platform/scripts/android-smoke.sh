@@ -29,7 +29,15 @@ fail() {
 }
 
 adb -s "$SERIAL" reconnect offline >/dev/null 2>&1 || true
-if ! timeout 120 adb -s "$SERIAL" wait-for-device; then
+DEVICE_STATE=""
+for attempt in $(seq 1 60); do
+  DEVICE_STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
+  if [ "$DEVICE_STATE" = "device" ]; then
+    break
+  fi
+  sleep 2
+done
+if [ "$DEVICE_STATE" != "device" ]; then
   fail "ADB did not reach device state for $DEVICE_NAME"
 fi
 
