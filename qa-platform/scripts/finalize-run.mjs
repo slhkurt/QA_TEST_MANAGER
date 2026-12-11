@@ -10,12 +10,14 @@ if (!runId || !appSlug || !Number.isInteger(expected) || expected < 1) {
 const buildResult = process.env.QA_BUILD_RESULT || 'failure';
 const deviceResult = process.env.QA_DEVICE_RESULT || 'failure';
 const events = await supabaseRequest(
-  `qa_test_events?select=status,profile_key&run_id=eq.${encodeURIComponent(runId)}`
+  `qa_test_events?select=status,profile_key,details&run_id=eq.${encodeURIComponent(runId)}`
 );
 const passedEvents = events.filter(event => event.status === 'passed');
 const failed = events.filter(event => event.status === 'failed').length;
 const passedProfiles = new Set(passedEvents.map(event => event.profile_key).filter(Boolean));
 const passed = passedProfiles.size;
+const failedDevices = events.filter(event => event.status === 'failed').map(event => event.details?.device_name || event.profile_key || 'unknown');
+const passedDevices = passedEvents.map(event => event.details?.device_name || event.profile_key || 'unknown');
 const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
   failed === 0 && passed === expected && events.length === expected ? 'passed' : 'failed';
@@ -27,6 +29,8 @@ const summary = {
   device_events_failed: failed,
   device_events_missing: missing,
   device_event_count: events.length,
+  passed_devices: passedDevices,
+  failed_devices: failedDevices,
   authentication_verified: false,
   reconciliation_reason: status === 'passed'
     ? 'Build and all expected Android launcher smoke tests passed.'
@@ -45,6 +49,7 @@ const report = [
   `- Devices passed: ${passed}/${expected}`,
   `- Failed events: ${failed}`,
   `- Missing devices: ${missing}`,
+  `- Failed device names: ${failedDevices.length ? failedDevices.join(', ') : 'none'}`,
   '- Account authentication: **not tested** (launcher smoke test only)'
 ].join('\n');
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + '\n');
