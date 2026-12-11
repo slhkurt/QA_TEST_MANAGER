@@ -104,10 +104,6 @@ jobs:
           repository: slhkurt/QA_TEST_MANAGER
           ref: main
           path: qa-platform-source
-      - name: Set up Python for bounded ADB commands
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Checkout application source
         uses: actions/checkout@v4
         with:
@@ -390,6 +386,10 @@ jobs:
           repository: slhkurt/QA_TEST_MANAGER
           ref: main
           path: qa-platform-source
+      - name: Set up Python for bounded ADB commands
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Download built APK and run context
         uses: actions/download-artifact@v4
         with:
