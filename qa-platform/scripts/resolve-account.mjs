@@ -27,7 +27,12 @@ if (account.is_placeholder !== false || !account.email || !/^.+@.+\..+$/.test(ac
   throw new Error(`Account ${accountNo} is not a populated real-email record.`);
 }
 if (process.env.GITHUB_ENV) {
-  appendFileSync(process.env.GITHUB_ENV, 'QA_ACCOUNT_SLOT_RESOLVED=true\n');
+  appendFileSync(process.env.GITHUB_ENV, [
+    'QA_ACCOUNT_SLOT_RESOLVED=true',
+    `QA_ACCOUNT_STATUS=${account.status || 'unknown'}`,
+    `QA_MAILBOX_STATUS=${account.mailbox_status || 'unknown'}`,
+    `QA_GOOGLE_ACCOUNT_STATUS=${account.google_account_status || 'unknown'}`
+  ].join('\n') + '\n');
 }
 if (process.env.GITHUB_OUTPUT) {
   appendFileSync(process.env.GITHUB_OUTPUT, `email_ready=true\n`);
