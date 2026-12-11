@@ -1,4 +1,5 @@
 name: Multi-App QA Orchestrator
+run-name: QA multi-app - ${{ inputs.app_slug || 'all' }}
 
 on:
   push:
