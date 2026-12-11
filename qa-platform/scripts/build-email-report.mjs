@@ -3,6 +3,7 @@ import { supabaseRequest } from './supabase-rest.mjs';
 
 const workflowRunId = Number(process.env.QA_PARENT_RUN_ID || 0);
 const workflowUrl = process.env.QA_PARENT_RUN_URL || '';
+const workflowRunAttempt = Number(process.env.QA_PARENT_RUN_ATTEMPT || 1) || 1;
 const repository = process.env.GITHUB_REPOSITORY || 'slhkurt/QA_TEST_MANAGER';
 const eventName = process.env.QA_PARENT_EVENT || 'unknown';
 if (!Number.isSafeInteger(workflowRunId) || workflowRunId < 1) {
@@ -16,10 +17,10 @@ const [runs, appConfigs] = await Promise.all([
 const appConfigBySlug = new Map(appConfigs.map(app => [app.app_slug, app.config || {}]));
 if (!Array.isArray(runs) || runs.length === 0) {
   const conclusion = (process.env.QA_PARENT_CONCLUSION || 'unknown').toUpperCase();
-  const subject = `[QA ${conclusion}] Multi-App Test — ${workflowRunId}`;
+  const subject = `[QA ${conclusion}] Multi-App Test — ${workflowRunId} (attempt ${workflowRunAttempt})`;
   const text = [
     'QA TEST REPORT',
-    `GitHub run: ${workflowRunId}`,
+    `GitHub run: ${workflowRunId} (attempt ${workflowRunAttempt})`,
     `Repository: ${repository}`,
     `Trigger: ${eventName}`,
     `Workflow conclusion: ${conclusion}`,
@@ -67,7 +68,7 @@ const labels = { niyet: 'NİYET', esik: 'EŞİK', cvradar: 'CV Radar' };
 const allSmokePassed = runs.length === 3 && runs.every(run => run.status === 'passed');
 const allAuthPassed = allSmokePassed && runs.every(run => run.summary?.authentication_verified === true);
 const overallLabel = allAuthPassed ? 'FULL PASS' : allSmokePassed ? 'SMOKE PASS — AUTH NOT VERIFIED' : 'REVIEW REQUIRED';
-const subject = `[QA ${allAuthPassed ? 'FULL PASS' : allSmokePassed ? 'SMOKE' : 'RESULT'}] Multi-App Test — ${workflowRunId}`;
+const subject = `[QA ${allAuthPassed ? 'FULL PASS' : allSmokePassed ? 'SMOKE' : 'RESULT'}] Multi-App Test — ${workflowRunId} (attempt ${workflowRunAttempt})`;
 const rows = runs.map(run => {
   const summary = run.summary && typeof run.summary === 'object' ? run.summary : {};
   return {
