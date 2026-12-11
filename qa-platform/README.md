@@ -14,7 +14,7 @@ The app source repositories remain separate. This repository checks them out rea
 
 ## Real test email pool
 
-The 12 email records are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). CI now checks the exact app/account/profile mapping before each device run and records readiness states without exposing email addresses. The current database check found 12 non-placeholder records, all 12 account records still `pending`, 0 mailboxes verified and 0 Google accounts verified. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
+The 12 email records are stored in the private Supabase `app_account_pool` table, not committed to this public repository. The 12 account slots are mapped to the same 12 Android profiles for each of the three apps (36 app/device assignments). CI now checks the exact app/account/profile mapping before each device run and records readiness states without exposing email addresses. The current database check found 12 non-placeholder records, all 12 account records still `pending`; mailbox and Google-account verification states are `unknown` for all 12, and 0 records are linked to Supabase Auth users. No Gmail passwords or app passwords are stored in the repository or Supabase account pool.
 
 ## Workflows
 
