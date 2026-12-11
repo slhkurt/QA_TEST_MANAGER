@@ -25,6 +25,10 @@ for (const app of registry.apps) {
   if (slugs.has(app.slug)) throw new Error('Duplicate app slug: ' + app.slug);
   slugs.add(app.slug);
   if (!app.displayName || !app.repository || !app.appPath || !app.platform || !app.suite) throw new Error('Missing required app metadata: ' + app.slug);
+  if (!app.authentication?.provider || !Array.isArray(app.authentication.methods) ||
+      app.authentication.methods.length === 0 || !app.authentication.automatedSignInTest) {
+    throw new Error('Authentication provider, methods and automated sign-in readiness are required: ' + app.slug);
+  }
   if (!['android', 'ios', 'web', 'cross_platform'].includes(app.platform)) throw new Error('Unsupported platform for ' + app.slug);
   if (!['expo', 'gradle'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
   if (app.buildSystem === 'gradle') {
