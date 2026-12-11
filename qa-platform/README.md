@@ -23,7 +23,7 @@ The 12 email records are stored in the private Supabase `app_account_pool` table
 - `.github/workflows/app-qa-reusable-v2.yml`: shared build and Android emulator workflow.
 - `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase.
 
-The central orchestrator launches all three apps. Each app uses 12 Android emulator profiles (API 30–35); up to 3 device jobs per app run concurrently. The three app jobs may run concurrently.
+The central orchestrator launches all three apps. Each app uses 12 Android emulator profiles (API 30–35); up to 3 device jobs per app run concurrently. The three app jobs may run concurrently. Build and registry jobs run on Ubuntu; device emulator jobs run on `macos-15-intel` so the Android Emulator can use macOS Hypervisor acceleration instead of slow software virtualization.
 
 ## Required repository secret
 
