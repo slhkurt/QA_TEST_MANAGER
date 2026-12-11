@@ -28,7 +28,7 @@ const accountSlotsResolved = events.filter(event => event.details?.account_slot_
 const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
 const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
 const supabaseAuthUsersLinked = events.filter(event => event.details?.supabase_auth_user_linked === true).length;
-const supabaseAuthLinkageApplicable = appSlug !== 'cvradar';
+const supabaseAuthLinkageApplicable = appSlug === 'niyet';
 const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
 const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
