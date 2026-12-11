@@ -67,6 +67,8 @@ const subject = `[QA ${allPassed ? 'PASS' : 'RESULT'}] Multi-App Test — ${work
 const rows = runs.map(run => {
   const summary = run.summary && typeof run.summary === 'object' ? run.summary : {};
   return {
+    appSlug: run.app_slug,
+    supabaseAuthLinkageApplicable: run.app_slug === 'niyet',
     app: labels[run.app_slug] || run.app_slug,
     status: run.status || 'unknown',
     build: summary.build_result || 'unknown',
@@ -97,7 +99,7 @@ const textLines = [
     `  Build: ${row.build}; device matrix: ${row.device}`,
     `  Devices: ${row.passed}/${row.expected} passed, ${row.failed} failed, ${row.missing} missing`,
     `  Failed devices: ${row.failedDevices.length ? row.failedDevices.join(', ') : 'none recorded'}`,
-    `  Account slots resolved: ${row.accountSlotsResolved}/${row.expected}; verified mailboxes: ${row.mailboxesVerified}/${row.expected}; verified Google accounts: ${row.googleAccountsVerified}/${row.expected}; linked Supabase users: ${row.supabaseAuthUsersLinked}/${row.expected}`,
+    `  Account slots resolved: ${row.accountSlotsResolved}/${row.expected}; verified mailboxes: ${row.mailboxesVerified}/${row.expected}; verified Google accounts: ${row.googleAccountsVerified}/${row.expected}; linked Supabase users: ${row.supabaseAuthLinkageApplicable ? `${row.supabaseAuthUsersLinked}/${row.expected}` : 'N/A'}`,
     `  Authentication tests passed: ${row.authTestsPassed}/${row.expected}`,
     `  Authentication: ${row.auth}`
   ]),
