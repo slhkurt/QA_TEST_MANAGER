@@ -75,7 +75,7 @@ if [ -z "$APP_PID" ]; then
   fail "App process did not remain alive after launch on $DEVICE_NAME / API $API_LEVEL"
 fi
 sleep 5
-STABLE_PID="$(adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\\r' || true)"
+STABLE_PID="$(adb -s "$SERIAL" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' || true)"
 if [ -z "$STABLE_PID" ]; then
   fail "App process exited shortly after launch on $DEVICE_NAME / API $API_LEVEL"
 fi
