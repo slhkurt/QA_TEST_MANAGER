@@ -21,6 +21,7 @@ const passedDevices = passedEvents.map(event => event.details?.device_name || ev
 const accountSlotsResolved = events.filter(event => event.details?.account_slot_resolved === true).length;
 const mailboxesVerified = events.filter(event => event.details?.mailbox_status === 'verified').length;
 const googleAccountsVerified = events.filter(event => event.details?.google_account_status === 'verified').length;
+const supabaseAuthUsersLinked = events.filter(event => event.details?.supabase_auth_user_linked === true).length;
 const authenticationTestsPassed = events.filter(event => event.details?.authentication_test_status === 'passed').length;
 const missing = Math.max(0, expected - passed);
 const status = buildResult === 'success' && deviceResult === 'success' &&
@@ -41,6 +42,7 @@ const summary = {
     account_slots_resolved: accountSlotsResolved,
     mailboxes_verified: mailboxesVerified,
     google_accounts_verified: googleAccountsVerified,
+    supabase_auth_users_linked: supabaseAuthUsersLinked,
     authentication_tests_passed: authenticationTestsPassed
   },
   reconciliation_reason: status === 'passed'
@@ -64,6 +66,7 @@ const report = [
   `- Account slots resolved: ${accountSlotsResolved}/${expected}`,
   `- Verified mailboxes: ${mailboxesVerified}/${expected}`,
   `- Verified Google accounts: ${googleAccountsVerified}/${expected}`,
+  `- Linked Supabase Auth users: ${supabaseAuthUsersLinked}/${expected}`,
   `- Authentication tests passed: ${authenticationTestsPassed}/${expected}`,
   '- Account authentication: **not tested** unless explicitly verified by a separate auth test'
 ].join('\n');
