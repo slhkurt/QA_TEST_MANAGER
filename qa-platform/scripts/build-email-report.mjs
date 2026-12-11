@@ -9,9 +9,11 @@ if (!Number.isSafeInteger(workflowRunId) || workflowRunId < 1) {
   throw new Error('QA_PARENT_RUN_ID must be a valid GitHub Actions run ID.');
 }
 
-const runs = await supabaseRequest(
-  `qa_test_runs?select=run_id,app_slug,status,summary,started_at,completed_at&workflow_run_id=eq.${workflowRunId}&order=app_slug.asc`
-);
+const [runs, appConfigs] = await Promise.all([
+  supabaseRequest(`qa_test_runs?select=run_id,app_slug,status,summary,started_at,completed_at&workflow_run_id=eq.${workflowRunId}&order=app_slug.asc`),
+  supabaseRequest('app_registry?select=app_slug,config')
+]);
+const appConfigBySlug = new Map(appConfigs.map(app => [app.app_slug, app.config || {}]));
 if (!Array.isArray(runs) || runs.length === 0) {
   const conclusion = (process.env.QA_PARENT_CONCLUSION || 'unknown').toUpperCase();
   const subject = `[QA ${conclusion}] Multi-App Test — ${workflowRunId}`;
@@ -62,8 +64,10 @@ for (const run of runs) {
 }
 
 const labels = { niyet: 'NİYET', esik: 'EŞİK', cvradar: 'CV Radar' };
-const allPassed = runs.length === 3 && runs.every(run => run.status === 'passed');
-const subject = `[QA ${allPassed ? 'PASS' : 'RESULT'}] Multi-App Test — ${workflowRunId}`;
+const allSmokePassed = runs.length === 3 && runs.every(run => run.status === 'passed');
+const allAuthPassed = allSmokePassed && runs.every(run => run.summary?.authentication_verified === true);
+const overallLabel = allAuthPassed ? 'FULL PASS' : allSmokePassed ? 'SMOKE PASS — AUTH NOT VERIFIED' : 'REVIEW REQUIRED';
+const subject = `[QA ${allAuthPassed ? 'FULL PASS' : allSmokePassed ? 'SMOKE' : 'RESULT'}] Multi-App Test — ${workflowRunId}`;
 const rows = runs.map(run => {
   const summary = run.summary && typeof run.summary === 'object' ? run.summary : {};
   return {
@@ -80,7 +84,7 @@ const rows = runs.map(run => {
     mailboxesVerified: Number(summary.account_readiness?.mailboxes_verified || 0),
     googleAccountsVerified: Number(summary.account_readiness?.google_accounts_verified || 0),
     supabaseAuthUsersLinked: Number(summary.account_readiness?.supabase_auth_users_linked || 0),
-    supabaseAuthLinkageApplicable: run.app_slug === 'niyet' && summary.account_readiness?.supabase_auth_user_linkage_applicable !== false,
+    supabaseAuthLinkageApplicable: appConfigBySlug.get(run.app_slug)?.authentication?.provider === 'supabase',
     authTestsPassed: Number(summary.account_readiness?.authentication_tests_passed || 0),
     expected: Number(summary.device_events_expected || 12),
     auth: summary.authentication_verified === true ? 'verified' : 'not tested'
@@ -92,7 +96,7 @@ const textLines = [
   `GitHub run: ${workflowRunId}`,
   `Repository: ${repository}`,
   `Trigger: ${eventName}`,
-  `Overall: ${allPassed ? 'PASSED' : 'REVIEW REQUIRED'}`,
+  `Overall: ${overallLabel}`,
   '',
   ...rows.flatMap(row => [
     `${row.app}: ${row.status.toUpperCase()}`,
@@ -109,7 +113,7 @@ const textLines = [
 ];
 const esc = value => String(value).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 const tableRows = rows.map(row => `<tr><td>${esc(row.app)}</td><td>${esc(row.status.toUpperCase())}</td><td>${esc(row.build)}</td><td>${esc(row.device)}</td><td>${row.passed}/${row.expected}</td><td>${row.failed}</td><td>${row.missing}</td><td>${esc(row.failedDevices.join(', ') || 'none recorded')}</td><td>${row.accountSlotsResolved}/${row.expected} slots; ${row.mailboxesVerified}/${row.expected} mailboxes; ${row.googleAccountsVerified}/${row.expected} Google</td><td>${row.supabaseAuthLinkageApplicable ? `${row.supabaseAuthUsersLinked}/${row.expected}` : 'N/A'}</td><td>${row.authTestsPassed}/${row.expected}</td><td>${esc(row.auth)}</td></tr>`).join('');
-const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId}<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${allPassed ? 'PASSED' : 'REVIEW REQUIRED'}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Failed device names</th><th>Account readiness</th><th>Supabase users</th><th>Auth tests</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
+const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#202124"><h2>QA Test Report</h2><p><b>GitHub run:</b> ${workflowRunId}<br><b>Repository:</b> ${esc(repository)}<br><b>Trigger:</b> ${esc(eventName)}<br><b>Overall:</b> ${esc(overallLabel)}</p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse"><thead><tr><th>App</th><th>Status</th><th>Build</th><th>Device matrix</th><th>Passed</th><th>Failed</th><th>Missing</th><th>Failed device names</th><th>Account readiness</th><th>Supabase users</th><th>Auth tests</th><th>Authentication</th></tr></thead><tbody>${tableRows}</tbody></table><p><a href="${esc(workflowUrl)}">Open GitHub Actions run</a></p><p>Note: launcher smoke tests do not verify authenticated sign-in.</p></body></html>`;
 writeFileSync('qa-report.txt', textLines.join('\n') + '\n');
 writeFileSync('qa-report.html', html + '\n');
 if (process.env.GITHUB_OUTPUT) {
@@ -118,4 +122,4 @@ if (process.env.GITHUB_OUTPUT) {
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${subject}\n\n${textLines.slice(0, 5).join('\n')}\n\n${workflowUrl}\n`);
 }
-console.log(`Prepared email report for ${runs.length} app(s); overall=${allPassed ? 'passed' : 'review-required'}.`);
+console.log(`Prepared email report for ${runs.length} app(s); overall=${overallLabel.toLowerCase()}.`);
