@@ -372,7 +372,7 @@ jobs:
     env:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     if: needs.build.result == 'success'
-    runs-on: macos-15-intel
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
