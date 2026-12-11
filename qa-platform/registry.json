@@ -200,7 +200,8 @@
           "google_oauth",
           "phone_otp"
         ],
-        "automatedSignInTest": "blocked_until_test_credentials_and_verified_mailboxes"
+        "automatedSignInTest": "blocked_until_test_credentials_and_verified_mailboxes",
+        "accountPoolAuthLinkage": true
       }
     },
     {
@@ -304,7 +305,8 @@
           "google_id_token",
           "anonymous"
         ],
-        "automatedSignInTest": "blocked_until_test_credentials_and_verified_mailboxes"
+        "automatedSignInTest": "blocked_until_test_credentials_and_verified_mailboxes",
+        "accountPoolAuthLinkage": false
       }
     },
     {
@@ -406,7 +408,8 @@
         "methods": [
           "google"
         ],
-        "automatedSignInTest": "blocked_until_firebase_test_account_and_google_credentials"
+        "automatedSignInTest": "blocked_until_firebase_test_account_and_google_credentials",
+        "accountPoolAuthLinkage": false
       }
     }
   ]
