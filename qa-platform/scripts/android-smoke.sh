@@ -59,8 +59,8 @@ fi
 wait_for_android_services() {
   local attempt activity_status package_status
   for attempt in $(seq 1 60); do
-    activity_status="$(adb -s "$SERIAL" shell service check activity 2>/dev/null | tr -d '\\r' || true)"
-    package_status="$(adb -s "$SERIAL" shell service check package 2>/dev/null | tr -d '\\r' || true)"
+    activity_status="$(adb -s "$SERIAL" shell service check activity 2>/dev/null | tr -d '\r' || true)"
+    package_status="$(adb -s "$SERIAL" shell service check package 2>/dev/null | tr -d '\r' || true)"
     if printf '%s' "$activity_status" | grep -q 'found' &&
        printf '%s' "$package_status" | grep -q 'found'; then
       return 0
@@ -81,7 +81,7 @@ if ! wait_for_android_services; then
   done
   BOOTED=""
   for attempt in $(seq 1 60); do
-    BOOTED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+    BOOTED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
     if [ "$BOOTED" = "1" ]; then break; fi
     sleep 2
   done
