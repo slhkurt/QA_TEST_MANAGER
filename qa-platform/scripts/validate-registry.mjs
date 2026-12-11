@@ -30,6 +30,10 @@ for (const app of registry.apps) {
       !app.authentication?.automatedSignInTest) {
     throw new Error('Authentication provider, methods and test prerequisite must be declared: ' + app.slug);
   }
+  if (typeof app.authentication.accountPoolAuthLinkage !== 'boolean' ||
+      (app.authentication.accountPoolAuthLinkage && app.authentication.provider !== 'supabase')) {
+    throw new Error('App-specific account-pool Auth linkage must be explicitly declared and may only apply to Supabase apps: ' + app.slug);
+  }
   if (!['android', 'ios', 'web', 'cross_platform'].includes(app.platform)) throw new Error('Unsupported platform for ' + app.slug);
   if (!['expo', 'gradle'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
   if (app.buildSystem === 'gradle') {
