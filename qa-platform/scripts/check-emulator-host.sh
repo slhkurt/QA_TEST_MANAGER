@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Fail fast rather than silently falling back to slow software CPU emulation.
+
 mkdir -p test-results
 OUTPUT="test-results/emulator-accel-check.txt"
 {
