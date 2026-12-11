@@ -68,7 +68,6 @@ const rows = runs.map(run => {
   const summary = run.summary && typeof run.summary === 'object' ? run.summary : {};
   return {
     appSlug: run.app_slug,
-    supabaseAuthLinkageApplicable: run.app_slug === 'niyet',
     app: labels[run.app_slug] || run.app_slug,
     status: run.status || 'unknown',
     build: summary.build_result || 'unknown',
@@ -81,7 +80,7 @@ const rows = runs.map(run => {
     mailboxesVerified: Number(summary.account_readiness?.mailboxes_verified || 0),
     googleAccountsVerified: Number(summary.account_readiness?.google_accounts_verified || 0),
     supabaseAuthUsersLinked: Number(summary.account_readiness?.supabase_auth_users_linked || 0),
-    supabaseAuthLinkageApplicable: summary.account_readiness?.supabase_auth_user_linkage_applicable !== false,
+    supabaseAuthLinkageApplicable: run.app_slug === 'niyet' && summary.account_readiness?.supabase_auth_user_linkage_applicable !== false,
     authTestsPassed: Number(summary.account_readiness?.authentication_tests_passed || 0),
     expected: Number(summary.device_events_expected || 12),
     auth: summary.authentication_verified === true ? 'verified' : 'not tested'
