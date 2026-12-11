@@ -53,7 +53,10 @@ jobs:
           grep -q "QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64" .github/workflows/app-qa-reusable-v2.yml
           grep -q "pr_device_matrix_json" .github/workflows/app-qa-reusable-v2.yml
           grep -q "pre-emulator-launch-script" .github/workflows/app-qa-reusable-v2.yml
-          grep -q "actions: write" .github/workflows/qa-run-reconciliation.yml
-          grep -q "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
+          grep -q "actions: read" .github/workflows/qa-run-reconciliation.yml
+          grep -q "createWorkflowDispatch" .github/workflows/qa-daily-schedule-watchdog.yml
+          grep -q "actions: write" .github/workflows/qa-daily-schedule-watchdog.yml
           grep -q "actions/upload-artifact@v4" .github/workflows/qa-email-report.yml
-          grep -q "46 4 \* \* \*" .github/workflows/qa-daily-schedule-watchdog.yml
+          grep -q 'cron: "30 4 \\* \\* \*"' .github/workflows/app-qa-orchestrator.yml
+          grep -q 'cron: "46 4 \\* \* \*"' .github/workflows/qa-daily-schedule-watchdog.yml
+          grep -q "workflow_repository_full_name" qa-platform/scripts/reconcile-runs.mjs
