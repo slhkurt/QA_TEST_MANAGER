@@ -373,7 +373,7 @@ jobs:
             adb shell settings put global window_animation_scale 0 || true
             adb shell settings put global transition_animation_scale 0 || true
             adb shell settings put global animator_duration_scale 0 || true
-            if [ -n "${QA_TEST_EMAIL:-}" ]; then
+            if [ "${QA_ACCOUNT_SLOT_RESOLVED:-}" = "true" ]; then
               echo "Account slot ${{ matrix.account_no }} resolved; authentication is not part of this smoke test."
             fi
             adb logcat -c || true
