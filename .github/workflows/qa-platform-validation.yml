@@ -6,6 +6,10 @@ on:
     paths:
       - "qa-platform/scripts/**"
       - "qa-platform/registry.json"
+      - ".github/workflows/app-qa-reusable-v2.yml"
+      - ".github/workflows/qa-run-reconciliation.yml"
+      - ".github/workflows/qa-email-report.yml"
+      - ".github/workflows/qa-daily-schedule-watchdog.yml"
   workflow_dispatch:
 
 permissions:
@@ -39,3 +43,16 @@ jobs:
           done
       - name: Validate registry and account/device coverage
         run: node qa-platform/scripts/validate-registry.mjs
+      - name: Validate Gradle mirror init script contract
+        run: |
+          grep -q "beforeSettings" qa-platform/scripts/qa-maven-mirror.init.gradle
+          grep -q "beforeProject" qa-platform/scripts/qa-maven-mirror.init.gradle
+          grep -q "maven-central.storage-download.googleapis.com/maven2" qa-platform/scripts/qa-maven-mirror.init.gradle
+      - name: Validate shared workflow integrations
+        run: |
+          grep -q "QA_CVRADAR_GOOGLE_SERVICES_JSON_BASE64" .github/workflows/app-qa-reusable-v2.yml
+          grep -q "pre-emulator-launch-script" .github/workflows/app-qa-reusable-v2.yml
+          grep -q "actions: write" .github/workflows/qa-run-reconciliation.yml
+          grep -q "ensure-daily-run.mjs" .github/workflows/qa-run-reconciliation.yml
+          grep -q "actions/upload-artifact@v4" .github/workflows/qa-email-report.yml
+          grep -q "45 4 \* \* \*" .github/workflows/qa-daily-schedule-watchdog.yml
