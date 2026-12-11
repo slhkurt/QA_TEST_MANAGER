@@ -23,7 +23,7 @@ The 12 email records are stored in the private Supabase `app_account_pool` table
 - `.github/workflows/app-qa-reusable-v2.yml`: shared build and Android emulator workflow.
 - `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase.
 
-The central orchestrator launches all three apps. Each app uses 12 Android emulator profiles (API 30–35); one device job per app runs at a time (three emulators across the full suite). This deliberately limits system-server contention. Build and registry jobs run on Ubuntu; device emulator jobs run on `macos-15-intel` with Hypervisor acceleration, four emulator cores, 6 GB RAM, automatic GPU selection and a preflight check that confirms the runner's native hypervisor is available before boot.
+The central orchestrator launches all three apps. Each app uses 12 Android emulator profiles (API 30–35); one device job per app runs at a time (up to three emulators across the full suite). This deliberately limits host and Android system-server contention. Build and registry jobs run on Ubuntu; device emulator jobs run on `macos-15-intel` with Hypervisor acceleration, two emulator cores, 4 GB guest RAM, a clean data image and a preflight check that confirms the runner's native hypervisor is available before boot. The smoke test now waits for ActivityManager and PackageManager binder services and attempts one controlled emulator reboot if Android reports boot complete before those services are usable.
 
 ## Required repository secret
 
@@ -39,7 +39,7 @@ The control plane uses the existing Supabase project `cjtnmaeogjfnwyhwjprg`. The
 
 ## Test boundary and account safety
 
-The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves the assigned account slot and reports mailbox/Google-account readiness, but it is not yet an authenticated end-to-end account journey. NİYET and EŞİK use email/password sign-in; CV Radar uses Google/Firebase sign-in. No password or Google OAuth credential is currently available to CI, so authentication is deliberately reported as `not_configured` rather than falsely marked successful. The existence of an email record does not prove that the mailbox or Google account is verified, that an app account is registered, or that sign-in succeeded.
+The current emulator suite validates APK build, installation, launcher startup, process survival, package metadata and diagnostics. It resolves the assigned account slot and reports mailbox/Google-account readiness, but it is not yet an authenticated end-to-end account journey. NİYET supports Supabase email/password, Google OAuth and phone OTP; EŞİK supports Supabase email/password, Google ID-token sign-in and anonymous sessions; CV Radar uses Firebase/Google sign-in. The smoke test records the app's provider and supported methods but does not claim that login was tested. No test password, mailbox verification, Google token or OAuth credential is currently available to CI, so authentication is deliberately reported as `not_configured` rather than falsely marked successful. The existence of an email record does not prove that the mailbox or Google account is verified, that an app account is registered, or that sign-in succeeded.
 
 No Gmail/Google passwords, OTPs, service keys or app user passwords are stored in this repository. The existing 12 email slots must be populated with real addresses before account-based registration/login tests can be implemented. The app-specific authentication flows also need to be verified separately.
 
@@ -51,7 +51,7 @@ The daily schedule is configured for every day, including weekends, at 07:30 Tü
 
 ## Dashboard and account manager
 
-Optional email reporting is implemented in `.github/workflows/qa-email-report.yml`. It sends one consolidated report after scheduled or manually requested all-app runs. To enable delivery, add these repository Actions secrets: `QA_REPORT_GMAIL_USER` (Gmail sender), `QA_REPORT_GMAIL_APP_PASSWORD` (a Gmail App Password; never a normal account password), and `QA_REPORT_RECIPIENT` (recipient address). Until these are supplied, the report remains available in GitHub Actions and Supabase.
+Optional email reporting is implemented in `.github/workflows/qa-email-report.yml`. It sends one consolidated report after scheduled or manually requested all-app runs. To enable delivery, add these repository Actions secrets: `QA_REPORT_GMAIL_USER` (Gmail sender), `QA_REPORT_GMAIL_APP_PASSWORD` (a Gmail App Password; never a normal account password), and `QA_REPORT_RECIPIENT` (recipient address). The current Actions run log confirms `QA_EMAIL_ENABLED=false`, so delivery is not active yet. Until these are supplied, the report is prepared in GitHub Actions and recorded in Supabase but is not emailed.
 
 The existing manager UI remains published at:
 `https://slhkurt.github.io/NIYET_V1/qa-manager/`
