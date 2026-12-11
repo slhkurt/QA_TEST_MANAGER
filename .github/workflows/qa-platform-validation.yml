@@ -50,7 +50,7 @@ jobs:
         run: node qa-platform/scripts/validate-registry.mjs
       - name: Validate Gradle mirror init script contract
         run: |
-          grep -Fq "beforeSettings" qa-platform/scripts/qa-maven-mirror.init.gradle
+          grep -Fq "settingsEvaluated" qa-platform/scripts/qa-maven-mirror.init.gradle
           grep -Fq "dependencyResolutionManagement" qa-platform/scripts/qa-maven-mirror.init.gradle
           grep -Fq "gradlePluginPortal()" qa-platform/scripts/qa-maven-mirror.init.gradle
           grep -Fq "google()" qa-platform/scripts/qa-maven-mirror.init.gradle
