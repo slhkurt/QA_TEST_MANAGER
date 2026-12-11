@@ -366,7 +366,6 @@ jobs:
         id: emulator-smoke
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          ANDROID_I_WANT_MY_TCG: "yes"
           QA_PACKAGE_ID: ${{ inputs.package_id }}
           QA_DEVICE_NAME: ${{ matrix.device }}
           QA_API_LEVEL: ${{ matrix.api }}
@@ -380,7 +379,8 @@ jobs:
           heap-size: 512M
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu host
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto
+          pre-emulator-launch-script: bash qa-platform-source/qa-platform/scripts/check-emulator-host.sh
           script: bash qa-platform-source/qa-platform/scripts/android-smoke.sh
       - name: Record device result in Supabase
         if: always() && github.event_name != 'pull_request' && needs.build.outputs.reporting_enabled == 'true'
