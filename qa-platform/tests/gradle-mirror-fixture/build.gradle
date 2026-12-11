@@ -1,0 +1,3 @@
+tasks.register("qaMirrorFixture") {
+    doLast { println("QA Gradle mirror fixture PASS") }
+}
