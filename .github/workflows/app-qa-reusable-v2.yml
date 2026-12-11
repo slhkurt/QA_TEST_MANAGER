@@ -108,6 +108,14 @@ jobs:
       - name: Validate Android smoke script syntax
         working-directory: qa-platform-source
         run: bash -n qa-platform/scripts/android-smoke.sh
+      - name: Validate QA reporting scripts
+        working-directory: qa-platform-source
+        run: |
+          node --check qa-platform/scripts/resolve-account.mjs
+          node --check qa-platform/scripts/record-device.mjs
+          node --check qa-platform/scripts/finalize-run.mjs
+          node --check qa-platform/scripts/reconcile-runs.mjs
+          node --check qa-platform/scripts/build-email-report.mjs
       - name: Set up Node.js
         if: inputs.build_system == 'expo'
         uses: actions/setup-node@v4
