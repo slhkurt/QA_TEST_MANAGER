@@ -30,6 +30,9 @@ jobs:
         run: node -e "JSON.parse(require('node:fs').readFileSync('qa-platform/registry.json','utf8'))"
       - name: Validate shell script syntax
         run: bash -n qa-platform/scripts/android-smoke.sh
+        run: |
+          bash -n qa-platform/scripts/android-smoke.sh
+          bash -n qa-platform/scripts/check-emulator-host.sh
       - name: Validate all QA scripts
         run: |
           for file in qa-platform/scripts/*.mjs; do
