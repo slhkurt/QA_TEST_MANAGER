@@ -1,5 +1,5 @@
 // Shared CI fallback for Maven Central rate limits.
-// Add the mirror to settings-level repositories so projects using PREFER_SETTINGS remain valid.
+// Add the mirror to plugin and dependency settings repositories so projects using PREFER_SETTINGS remain valid.
 beforeSettings { settings ->
     settings.pluginManagement.repositories.maven {
         name = "qaGoogleMavenCentralMirror"
