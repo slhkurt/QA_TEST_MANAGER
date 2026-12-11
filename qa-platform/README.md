@@ -19,9 +19,9 @@ The 12 email records are stored in the private Supabase `app_account_pool` table
 ## Workflows
 
 - `.github/workflows/app-qa-orchestrator.yml`: central daily schedule (07:30 Europe/Istanbul), manual selection and all-app orchestration.
-- `.github/workflows/qa-daily-schedule-watchdog.yml`: backup dispatch at 07:45 Türkiye time if the scheduled run was missed or failed.
+- `.github/workflows/qa-daily-schedule-watchdog.yml`: backup dispatch at 07:46 Türkiye time if the scheduled run was missed or failed.
 - `.github/workflows/app-qa-reusable-v2.yml`: shared build and Android emulator workflow.
-- `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase, including runs originating in the three public app repositories. Its 30-minute schedule also provides a second backup dispatch if the daily all-app schedule and 07:45 watchdog are both missed.
+- `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase, including runs originating in the three public app repositories. Its 30-minute schedule also provides a second backup dispatch if the daily all-app schedule and 07:46 watchdog are both missed.
 
 The central orchestrator launches all three apps. Each app uses 12 Android emulator profiles (API 30–35); one device job per app runs at a time (up to three emulators across the full suite). This deliberately limits host and Android system-server contention. Build and registry jobs run on Ubuntu; device emulator jobs run on `macos-15-intel` with Hypervisor acceleration, two emulator cores, 4 GB guest RAM, a clean data image and a preflight check that confirms the runner's native hypervisor is available before boot. The smoke test now waits for ActivityManager and PackageManager binder services and attempts one controlled emulator reboot if Android reports boot complete before those services are usable. Gradle builds also install a shared init script that places Google's Maven Central mirror before the default Central/Plugin Portal repositories, with bounded retries for transient 429 responses.
 
@@ -54,7 +54,7 @@ No Gmail/Google passwords, OTPs, service keys or app user passwords are stored i
 
 Open **Actions → Multi-App QA Orchestrator → Run workflow** and select `all`, `niyet`, `esik` or `cvradar`.
 
-The daily schedule is configured for every day, including weekends, at 07:30 Türkiye time. The watchdog runs at 07:45 Türkiye time and dispatches a backup run if that day's scheduled run did not start or did not complete successfully.
+The daily schedule is configured for every day, including weekends, at 07:30 Türkiye time. The watchdog runs at 07:46 Türkiye time and dispatches a backup run if that day's scheduled run did not start or did not complete successfully.
 
 ## Dashboard and account manager
 
