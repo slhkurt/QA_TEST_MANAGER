@@ -10,7 +10,7 @@ This repository is the single source of truth for shared Android QA orchestratio
 | EŞİK | `slhkurt/ESIK` | `com.esik.app` | Gradle |
 | CV Radar | `slhkurt/CVRadar` | `com.aistudio.cvradar.k7m9xp` | Gradle |
 
-The app source repositories remain separate. This repository checks them out read-only during CI; it does not copy, move, or overwrite their application source. Push-triggered full matrix runs are limited to central registry and orchestrator/reusable-workflow changes; script-only edits are validated in the next scheduled or manually requested run to avoid queuing duplicate 36-device matrices.
+The app source repositories remain separate. Their app-specific push workflows call this repository's reusable QA workflow; the daily all-app schedule, registry, scripts and reconciliation live only here. The old duplicated QA orchestrator/reusable workflows and copied `qa-platform` scripts were removed from `NIYET_V1`, and CV Radar was redirected from the old NİYET reusable workflow to this central reusable workflow. App source repositories are checked out read-only during CI; their application source is not copied, moved or overwritten. Push-triggered full matrix runs are limited to central registry and orchestrator/reusable-workflow changes; script-only edits are validated by the fast validation workflow and the next scheduled or manually requested run.
 
 ## Real test email pool
 
@@ -21,7 +21,7 @@ The 12 email records are stored in the private Supabase `app_account_pool` table
 - `.github/workflows/app-qa-orchestrator.yml`: central daily schedule (07:30 Europe/Istanbul), manual selection and all-app orchestration.
 - `.github/workflows/qa-daily-schedule-watchdog.yml`: backup dispatch at 07:45 Türkiye time if the scheduled run was missed or failed.
 - `.github/workflows/app-qa-reusable-v2.yml`: shared build and Android emulator workflow.
-- `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase.
+- `.github/workflows/qa-run-reconciliation.yml`: periodic reconciliation of finished GitHub Actions runs with Supabase, including runs originating in the three public app repositories.
 
 The central orchestrator launches all three apps. Each app uses 12 Android emulator profiles (API 30–35); one device job per app runs at a time (up to three emulators across the full suite). This deliberately limits host and Android system-server contention. Build and registry jobs run on Ubuntu; device emulator jobs run on `macos-15-intel` with Hypervisor acceleration, two emulator cores, 4 GB guest RAM, a clean data image and a preflight check that confirms the runner's native hypervisor is available before boot. The smoke test now waits for ActivityManager and PackageManager binder services and attempts one controlled emulator reboot if Android reports boot complete before those services are usable.
 
