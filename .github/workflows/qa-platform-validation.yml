@@ -33,14 +33,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Java for Gradle fixture
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Set up Gradle for repository-policy fixture
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
       - name: Test shared Maven mirror against PREFER_SETTINGS
         run: |
-          gradle --no-daemon --init-script qa-platform/scripts/qa-maven-mirror.init.gradle \
-            -p qa-platform/tests/gradle-mirror-fixture qaMirrorFixture
+          gradle --no-daemon --init-script "$GITHUB_WORKSPACE/qa-platform/scripts/qa-maven-mirror.init.gradle" \
+            -p "$GITHUB_WORKSPACE/qa-platform/tests/gradle-mirror-fixture" qaMirrorFixture
       - name: Validate registry JSON
         run: node -e "JSON.parse(require('node:fs').readFileSync('qa-platform/registry.json','utf8'))"
       - name: Validate shell script syntax
