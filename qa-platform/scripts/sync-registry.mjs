@@ -27,7 +27,7 @@ for (const app of registry.apps.filter(a => a.enabled !== false)) {
   await upsert('app_registry', [{
     app_slug: app.slug, display_name: app.displayName, repository_full_name: app.repository,
     app_path: app.appPath, platform: app.platform, package_id: app.packageId || null,
-    enabled: true, config: { build_system: app.buildSystem || null, gradle_module_path: app.gradleModulePath || null, gradle_module_task_path: app.gradleModuleTaskPath || null, qa_default_web_client_id_fallback: app.qaDefaultWebClientIdFallback === true, suite: app.suite }
+    enabled: true, config: { build_system: app.buildSystem || null, gradle_module_path: app.gradleModulePath || null, gradle_module_task_path: app.gradleModuleTaskPath || null, qa_default_web_client_id_fallback: app.qaDefaultWebClientIdFallback === true, suite: app.suite, authentication: app.authentication || null }
   }], 'app_slug');
   await upsert('qa_test_suites', [{
     app_slug: app.slug, suite_key: app.suite, display_name: app.suite,
